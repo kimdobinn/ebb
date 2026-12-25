@@ -31,6 +31,7 @@ fun SettingsScreen(
     showPrivateSpace: Boolean,
     onPrivateSpaceClick: () -> Unit,
     onCustomisationClick: () -> Unit,
+    onCalendarClick: () -> Unit,
     onAboutAppClick: () -> Unit
 ) {
     val context = LocalContext.current
@@ -76,6 +77,7 @@ fun SettingsScreen(
                 name = stringResource(R.string.customisation),
                 onClick = onCustomisationClick
             )
+            SettingsItem(name = stringResource(R.string.calendar), onClick = onCalendarClick)
             SettingsItem(
                 name = stringResource(R.string.set_default_launcher),
                 onClick = context::openHomeSettings

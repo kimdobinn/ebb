@@ -36,20 +36,10 @@
     <string name="uninstall">Disinstalla</string>
     <string name="show_keyboard">Mostra tastiera</string>
     <string name="show_keyboard_when_the_drawer_is_opened">Mostra la tastiera quando il drawer viene aperto</string>
-    <string name="double_tap_to_lock">Doppio tocco per bloccare</string>
-    <string name="on_home_screen_double_tap_on_empty_space_to_lock">Nella schermata home, tocca due volte uno spazio vuoto per bloccare lo schermo</string>
     <string name="sample_app">App di esempio</string>
     <string name="show_home_clock">Mostra orologio nella home</string>
-    <string name="enable_device_admin_first">Abilita prima l\'amministratore del dispositivo!</string>
-    <string name="you_need_to_enable_admin_access_to_lock_the_screen">Devi abilitare l\'accesso amministratore per bloccare lo schermo</string>
-    <string name="accessibility_service_description">Il permesso di accessibilità è necessario per il doppio tocco per spegnere lo schermo</string>
-    <string name="enable_accessibility_permission_for_minimo">Abilita il permesso di accessibilità per ebb</string>
-    <string name="admin_enabled">Amministratore abilitato</string>
-    <string name="admin_disabled">Amministratore disabilitato</string>
     <string name="dismiss">Ignora</string>
 
-    <string name="enable_accessibility_dialog_title">Abilita accessibilità</string>
-    <string name="enable_accessibility_dialog_message">Il permesso di accessibilità è necessario per il doppio tocco per spegnere lo schermo.\nNessun dato viene raccolto durante il processo.\n\nPer concedere il permesso, abilita l\'accessibilità per %s nelle impostazioni.</string>
     <string name="open_settings">Apri impostazioni</string>
     <string name="show_battery_level">Mostra livello batteria</string>
     <string name="favourites_only">Solo preferiti</string>
@@ -80,7 +70,6 @@
     <string name="default_app">Predefinita</string>
     <string name="choose">Scegli</string>
     <string name="screen_time_app">App tempo di utilizzo</string>
-    <string name="home_swipe_left_app">App scorrimento sinistra nella home</string>
     <string name="home_swipe_right_app">App scorrimento destra nella home</string>
     <string name="none">Nessuna</string>
     <string name="font">Carattere</string>

@@ -1,6 +1,5 @@
 package com.minimo.launcher.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +24,7 @@ import com.minimo.launcher.utils.HomeClockMode
 import com.minimo.launcher.utils.HomeDateFormat
 import com.minimo.launcher.utils.HomeTimeFormat
 import com.minimo.launcher.utils.defaultHomeDateTextSize
+import dev.ebb.ui.slideToOpen
 
 @Composable
 fun TimeAndDateView(
@@ -75,7 +75,7 @@ fun TimeAndDateView(
     ) {
         if (showTime) {
             Text(
-                modifier = Modifier.clickable(onClick = onClockClick),
+                modifier = Modifier.slideToOpen(onOpen = onClockClick),
                 text = timeText,
                 fontSize = (timeTextSize ?: Constants.DEFAULT_HOME_TIME_TEXT_SIZE).sp,
                 lineHeight = timeTextSize?.let { (it * 1.2f).sp }
@@ -94,7 +94,7 @@ fun TimeAndDateView(
                     Text(
                         modifier = Modifier
                             .weight(1f, fill = false)
-                            .clickable(onClick = onDateClick),
+                            .slideToOpen(onOpen = onDateClick),
                         text = dateText,
                         fontSize = dateFontSize,
                         lineHeight = dateTextSize?.let { (it * 1.2f).sp }

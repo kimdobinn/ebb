@@ -40,3 +40,6 @@ app/playStore
 *.keystore
 keystore/
 keystore.properties
+
+# Firebase config for calendar sync (from the Firebase console; see README)
+app/google-services.json

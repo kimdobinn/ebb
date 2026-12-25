@@ -164,6 +164,7 @@ fun LauncherListItem(
                 bottomSheetNavigationBarVisible = navigationBarVisible,
                 useDarkBottomSheetStatusBarIcons = useDarkStatusBarIcons,
                 useDarkBottomSheetNavigationBarIcons = useDarkNavigationBarIcons,
+                slideToOpen = home,
                 onClick = { onBeforeInteraction(); viewModel.launchApp(app) },
                 onLongClick = onBeforeInteraction,
                 onToggleFavouriteClick = { viewModel.onToggleFavouriteAppClick(app) },

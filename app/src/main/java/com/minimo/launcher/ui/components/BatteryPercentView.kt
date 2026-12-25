@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalTextStyle
@@ -34,6 +33,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.minimo.launcher.R
 import com.minimo.launcher.utils.BatteryChangeObserver
 import com.minimo.launcher.utils.currentBatteryState
+import dev.ebb.ui.slideToOpen
 import java.text.NumberFormat
 
 @Composable
@@ -67,7 +67,7 @@ fun BatteryPercentView(
     }
 
     Row(
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.slideToOpen(onOpen = onClick),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(

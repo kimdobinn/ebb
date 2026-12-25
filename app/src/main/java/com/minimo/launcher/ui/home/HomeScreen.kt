@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -26,12 +27,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
@@ -44,14 +45,16 @@ import com.minimo.launcher.ui.components.rememberCurrentDateTime
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.components.FolderDialogs
 import com.minimo.launcher.ui.home.components.HomeBody
-import com.minimo.launcher.utils.lockScreen
+import com.minimo.launcher.ui.theme.LocalScreenMargin
 import com.minimo.launcher.utils.showNotificationDrawer
+import dev.ebb.ui.onDoubleTapAnywhere
 
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
     drawerState: LauncherDrawerState,
-    // False while the App Drawer is in front; shared dialogs and system bar colours then belong to it.
+    calendarState: LauncherDrawerState,
+    // False while the App Drawer or calendar is in front; shared dialogs and system bar colours then belong to it.
     active: Boolean,
     enableWallpaper: Boolean,
     statusBarVisible: Boolean,
@@ -88,6 +91,9 @@ fun HomeScreen(
         onShadeSwipe = context::showNotificationDrawer
     )
 
+    // The stopwatch's buttons may be tapped twice in a row without meaning a search.
+    val stopwatchBounds = remember { mutableStateOf(Rect.Zero) }
+
     val systemNavigationHeight =
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val safeDrawingTop =
@@ -115,24 +121,21 @@ fun HomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .windowInsetsPadding(safeDrawingTop)
-            .pointerInput(state.doubleTapToLock, onSettingsClick) {
+            .onDoubleTapAnywhere(
+                ignore = { stopwatchBounds.value.contains(it) },
+                onDoubleTap = drawerState::openSearch
+            )
+            .pointerInput(onSettingsClick) {
                 detectTapGestures(
-                    onDoubleTap = {
-                        if (state.doubleTapToLock) {
-                            context.lockScreen()
-                        }
-                    },
                     onLongPress = {
                         viewModel.collapseAllFolders()
                         onSettingsClick()
                     }
                 )
             }
-            .horizontalSwipes(
-                windowWidthPx = LocalWindowInfo.current.containerSize.width,
-                onSwipe = viewModel::onHorizontalSwipe
-            )
+            .homeSideSwipes(calendarState, onSwipeRight = viewModel::onSwipeRight)
+            .windowInsetsPadding(safeDrawingTop)
+            .padding(LocalScreenMargin.current)
     ) {
         Scaffold(
             containerColor = Color.Transparent,
@@ -157,6 +160,7 @@ fun HomeScreen(
                     useDarkBottomSheetStatusBarIcons = useDarkBottomSheetStatusBarIcons,
                     useDarkBottomSheetNavigationBarIcons = useDarkIconsOnSurface,
                     onDeleteShortcutClick = { shortcutToDelete = it },
+                    onStopwatchPlaced = { stopwatchBounds.value = it },
                     onScreenTimeDetailsClick = onScreenTimeDetailsClick
                 )
             }

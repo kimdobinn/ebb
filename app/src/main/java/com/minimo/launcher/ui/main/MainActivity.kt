@@ -11,29 +11,37 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.minimo.launcher.ui.home.HomeViewModel
 import com.minimo.launcher.ui.home.LauncherDrawerState
+import com.minimo.launcher.ui.home.rememberCalendarPageState
 import com.minimo.launcher.ui.home.rememberLauncherDrawerState
 import com.minimo.launcher.ui.navigation.AppNavGraph
 import com.minimo.launcher.ui.navigation.Routes
 import com.minimo.launcher.ui.theme.AppTheme
+import com.minimo.launcher.ui.theme.LocalScreenMargin
 import com.minimo.launcher.utils.AppsManager
 import com.minimo.launcher.utils.HomePressedNotifier
 import dagger.hilt.android.AndroidEntryPoint
+import dev.ebb.calendar.CalendarViewModel
+import dev.ebb.calendar.parseHex
+import javax.inject.Inject
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -42,6 +50,7 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
     private val homeViewModel: HomeViewModel by viewModels()
+    private val calendarViewModel: CalendarViewModel by viewModels()
 
     // True while the launcher is off screen, e.g. behind an app launched from it.
     private var isStopped = false
@@ -64,6 +73,7 @@ class MainActivity : ComponentActivity() {
             val drawerState = rememberLauncherDrawerState(
                 onClosed = homeViewModel::onAppDrawerClosed
             )
+            val calendarState = rememberCalendarPageState()
 
             val navBackStackEntry by navController.currentBackStackEntryAsState()
             val visibleEntries by navController.visibleEntries.collectAsState()
@@ -71,7 +81,14 @@ class MainActivity : ComponentActivity() {
             val isLauncherRoute = currentRoute == Routes.HOME
             // Flips once, halfway through the Home to drawer swipe.
             val drawerInFront = isLauncherRoute && drawerState.showsDrawer
-            val isHomeScreen = isLauncherRoute && !drawerInFront
+            val calendarInFront = isLauncherRoute && calendarState.showsDrawer
+            val isHomeScreen = isLauncherRoute && !drawerInFront && !calendarInFront
+            // The calendar syncs only while it, or its settings, can be seen.
+            val calendarShown = calendarInFront || currentRoute == Routes.SETTINGS_CALENDAR
+            LifecycleResumeEffect(calendarShown) {
+                calendarViewModel.sync.setShown(calendarShown)
+                onPauseOrDispose { calendarViewModel.sync.setShown(false) }
+            }
             val enableWallpaperOnCurrentScreen = when (currentRoute) {
                 null, Routes.LAUNCH -> state.enableWallpaper
                 Routes.HOME -> if (drawerInFront) {
@@ -86,6 +103,7 @@ class MainActivity : ComponentActivity() {
             ObserveNavigationEvents(
                 navController = navController,
                 drawerState = drawerState,
+                calendarState = calendarState,
                 homePressedNotifier = viewModel.getHomePressedNotifier()
             )
 
@@ -96,9 +114,18 @@ class MainActivity : ComponentActivity() {
                 useDynamicTheme = state.useDynamicTheme,
                 blackTheme = state.blackTheme,
                 setWallpaperToThemeColor = state.setWallpaperToThemeColor,
-                enableWallpaper = enableWallpaperOnCurrentScreen,
+                enableWallpaper = enableWallpaperOnCurrentScreen || calendarInFront,
                 isHomeScreen = isHomeScreen,
                 lightTextOnWallpaper = state.lightTextOnWallpaper,
+                customColors = state.customColors,
+                darkSystemBarIcons = if (calendarInFront) {
+                    parseHex(calendarViewModel.settings.look.textColor).let {
+                        // Glance's own gray text is for a dark background; only near-black is not.
+                        it != null && it.luminance() < 0.2f
+                    }
+                } else {
+                    null
+                },
                 fontPreference = state.fontPreference
             ) {
                 val surfaceColor = MaterialTheme.colorScheme.surface
@@ -121,24 +148,28 @@ class MainActivity : ComponentActivity() {
                     screenBackground(enableWallpaperOnCurrentScreen)
                 }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(backgroundColor)
-                ) {
-                    AppNavGraph(
-                        navController = navController,
-                        homeViewModel = homeViewModel,
-                        drawerState = drawerState,
-                        enableWallpaper = state.enableWallpaper,
-                        homeBackground = screenBackground(state.enableWallpaper),
-                        drawerBackground = screenBackground(state.enableWallpaperOnDrawer),
-                        statusBarVisible = state.statusBarVisible,
-                        navigationBarVisible = state.navigationBarVisible,
-                        onBackPressed = {
-                            onBackPressedDispatcher.onBackPressed()
-                        }
-                    )
+                CompositionLocalProvider(LocalScreenMargin provides state.screenMargin.dp) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(backgroundColor)
+                    ) {
+                        AppNavGraph(
+                            navController = navController,
+                            homeViewModel = homeViewModel,
+                            drawerState = drawerState,
+                            calendarState = calendarState,
+                            calendarViewModel = calendarViewModel,
+                            enableWallpaper = state.enableWallpaper,
+                            homeBackground = screenBackground(state.enableWallpaper),
+                            drawerBackground = screenBackground(state.enableWallpaperOnDrawer),
+                            statusBarVisible = state.statusBarVisible,
+                            navigationBarVisible = state.navigationBarVisible,
+                            onBackPressed = {
+                                onBackPressedDispatcher.onBackPressed()
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -187,15 +218,19 @@ class MainActivity : ComponentActivity() {
 private fun ObserveNavigationEvents(
     navController: NavHostController,
     drawerState: LauncherDrawerState,
+    calendarState: LauncherDrawerState,
     homePressedNotifier: HomePressedNotifier
 ) {
-    LaunchedEffect(navController, drawerState, homePressedNotifier) {
+    LaunchedEffect(navController, drawerState, calendarState, homePressedNotifier) {
         homePressedNotifier.homePressedEvent.collect { fromAnotherApp ->
             // Also stops a swipe still in progress: mid-drag the drawer is not open yet, and the
             // touch that Home cancels would otherwise be released past its threshold and open it.
             val drawerShown = drawerState.isOpen || drawerState.isDragging
             val onHome = navController.currentDestination?.route == Routes.HOME
             if (!onHome) navController.popBackStack(Routes.HOME, inclusive = false)
+            if (calendarState.isOpen || calendarState.isDragging) {
+                if (onHome && !fromAnotherApp) calendarState.close() else calendarState.snapClosed()
+            }
             if (drawerShown) {
                 // Animate only a close the user is watching. From another screen or app, land on
                 // Home directly, with the drawer already reset for its next open.

@@ -16,6 +16,7 @@ export GH_TOKEN=$(gh auth token --user kimdobinn)
 repo=kimdobinn/ebb
 
 [[ -f keystore/keystore.properties ]] || { echo "No signing key in keystore/." >&2; exit 1; }
+[[ -f app/google-services.json ]] || { echo "No app/google-services.json: the calendar couldn't sync (see README)." >&2; exit 1; }
 
 version=$(sed -nE 's/^ *versionName = "(.*)"/\1/p' app/build.gradle.kts)
 [[ -n $version ]] || { echo "Couldn't read versionName from app/build.gradle.kts." >&2; exit 1; }

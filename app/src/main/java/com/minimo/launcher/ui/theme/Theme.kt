@@ -38,8 +38,10 @@ private val LightColorScheme = lightColorScheme()
 fun themeColorScheme(
     themeMode: ThemeMode,
     blackTheme: Boolean,
-    useDynamicTheme: Boolean
+    useDynamicTheme: Boolean,
+    customColors: CustomColors
 ): ColorScheme {
+    if (themeMode == ThemeMode.Custom) return customColors.preset.colorScheme
     themeMode.preset?.let { preset ->
         val darkPreset = themeMode.darkPreset
         return if (darkPreset != null && isSystemInDarkTheme()) {
@@ -81,11 +83,14 @@ fun AppTheme(
     enableWallpaper: Boolean,
     isHomeScreen: Boolean,
     lightTextOnWallpaper: Boolean,
+    customColors: CustomColors,
+    // For a screen with its own background: whether the status and navigation icons are dark.
+    darkSystemBarIcons: Boolean? = null,
     fontPreference: String = "",
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val colorScheme = themeColorScheme(themeMode, blackTheme, useDynamicTheme)
+    val colorScheme = themeColorScheme(themeMode, blackTheme, useDynamicTheme, customColors)
     val useDarkSystemBarIcons = colorScheme.surface.luminance() > 0.5f
 
     val view = LocalView.current
@@ -103,7 +108,10 @@ fun AppTheme(
 
             val insetsController = WindowCompat.getInsetsController(window, view)
 
-            if (enableWallpaper) {
+            if (darkSystemBarIcons != null) {
+                insetsController.isAppearanceLightStatusBars = darkSystemBarIcons
+                insetsController.isAppearanceLightNavigationBars = darkSystemBarIcons
+            } else if (enableWallpaper) {
                 insetsController.isAppearanceLightStatusBars = !lightTextOnWallpaper
                 if (!isHomeScreen) {
                     insetsController.isAppearanceLightNavigationBars = !lightTextOnWallpaper

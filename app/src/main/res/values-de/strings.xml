@@ -36,20 +36,10 @@
     <string name="uninstall">Deinstallieren</string>
     <string name="show_keyboard">Tastatur anzeigen</string>
     <string name="show_keyboard_when_the_drawer_is_opened">Tastatur anzeigen, wenn die App-Schublade geöffnet wird</string>
-    <string name="double_tap_to_lock">Doppeltippen zum Sperren</string>
-    <string name="on_home_screen_double_tap_on_empty_space_to_lock">Auf dem Startbildschirm auf eine leere Stelle doppeltippen, um den Bildschirm zu sperren</string>
     <string name="sample_app">Beispiel-App</string>
     <string name="show_home_clock">Uhr auf dem Startbildschirm anzeigen</string>
-    <string name="enable_device_admin_first">Zuerst Geräteadministrator aktivieren!</string>
-    <string name="you_need_to_enable_admin_access_to_lock_the_screen">Sie müssen den Administratorzugriff aktivieren, um den Bildschirm zu sperren</string>
-    <string name="accessibility_service_description">Die Bedienungshilfe-Berechtigung wird benötigt, um den Bildschirm durch Doppeltippen auszuschalten</string>
-    <string name="enable_accessibility_permission_for_minimo">Bedienungshilfe-Berechtigung für ebb aktivieren</string>
-    <string name="admin_enabled">Administrator aktiviert</string>
-    <string name="admin_disabled">Administrator deaktiviert</string>
     <string name="dismiss">Schließen</string>
 
-    <string name="enable_accessibility_dialog_title">Bedienungshilfe aktivieren</string>
-    <string name="enable_accessibility_dialog_message">Die Bedienungshilfe-Berechtigung ist erforderlich, um den Bildschirm durch Doppeltippen auszuschalten.\nEs werden dabei keine Daten gesammelt.\n\nUm die Berechtigung zu erteilen, aktivieren Sie die Bedienungshilfe für %s in den Einstellungen.</string>
     <string name="open_settings">Einstellungen öffnen</string>
     <string name="show_battery_level">Akkustand anzeigen</string>
     <string name="favourites_only">Nur Favoriten</string>
@@ -80,7 +70,6 @@
     <string name="default_app">Standard</string>
     <string name="choose">Auswählen</string>
     <string name="screen_time_app">Bildschirmzeit-App</string>
-    <string name="home_swipe_left_app">App beim Wischen nach links</string>
     <string name="home_swipe_right_app">App beim Wischen nach rechts</string>
     <string name="none">Keine</string>
     <string name="font">Schriftart</string>

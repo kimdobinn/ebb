@@ -1,5 +1,6 @@
 package com.minimo.launcher.ui.main
 
+import com.minimo.launcher.ui.theme.CustomColors
 import com.minimo.launcher.ui.theme.ThemeMode
 import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.ScreenOrientation
@@ -19,4 +20,6 @@ data class MainState(
     val dimWallpaper: Boolean = false,
     val dimWallpaperPercentage: Int = Constants.DEFAULT_DIM_WALLPAPER_PERCENTAGE,
     val lightTextOnWallpaper: Boolean = true,
+    val customColors: CustomColors = CustomColors.Default,
+    val screenMargin: Int = Constants.DEFAULT_SCREEN_MARGIN
 )

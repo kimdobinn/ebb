@@ -1,0 +1,283 @@
+package dev.ebb.calendar.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.minimo.launcher.R
+import com.minimo.launcher.ui.components.rememberCurrentDateTime
+import com.minimo.launcher.ui.theme.LocalScreenMargin
+import dev.ebb.calendar.CalendarGrid
+import dev.ebb.calendar.CalendarStore
+import dev.ebb.calendar.CalendarSync
+import dev.ebb.calendar.CalendarViewModel
+import dev.ebb.calendar.DisplayMode
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+/** A sheet open over the calendar. */
+private sealed interface CalendarSheet {
+    val date: LocalDate
+
+    data class DayColor(override val date: LocalDate) : CalendarSheet
+    data class ColorDays(override val date: LocalDate) : CalendarSheet
+    data class Repeating(override val date: LocalDate) : CalendarSheet
+    data class History(override val date: LocalDate) : CalendarSheet
+}
+
+/** Glance's calendar, full screen: the page to the right of Home. */
+@Composable
+fun CalendarPage(
+    viewModel: CalendarViewModel,
+    // Whether the page is the one in front; it is built before that, so a swipe can show it.
+    active: Boolean,
+    onClose: () -> Unit,
+    onSettingsClick: () -> Unit
+) {
+    val store = viewModel.store
+    val style = rememberCalendarStyle(viewModel.settings, LocalTextStyle.current.fontFamily)
+    val today = rememberCurrentDateTime(enabled = true, updateEveryMinute = false).toLocalDate()
+    val scroll = remember { WeekScroll(today) }
+    var editing by remember { mutableStateOf<LocalDate?>(null) }
+    var sheet by remember { mutableStateOf<CalendarSheet?>(null) }
+    var picking by remember { mutableStateOf(false) }
+    var todoOpen by remember { mutableStateOf(false) }
+
+    fun edit(date: LocalDate?) {
+        val previous = editing
+        if (previous == date) return
+        editing = date
+        store.editingDate = date
+        previous?.let(store::commitEdits)
+    }
+
+    BackHandler(enabled = active) { if (todoOpen) todoOpen = false else onClose() }
+    LaunchedEffect(active) {
+        // The next swipe finds the calendar on today again, with nothing left open.
+        if (!active) {
+            edit(null)
+            sheet = null
+            picking = false
+            todoOpen = false
+            scroll.show(today)
+        }
+    }
+    LaunchedEffect(today) { scroll.show(today) }
+
+    fun onAction(date: LocalDate, action: DayAction) {
+        when (action) {
+            DayAction.Edit -> edit(date)
+            DayAction.Color -> sheet = CalendarSheet.DayColor(date)
+            DayAction.ColorDays -> sheet = CalendarSheet.ColorDays(date)
+            DayAction.Repeating -> sheet = CalendarSheet.Repeating(date)
+            DayAction.History -> {
+                store.commitEdits(date)
+                sheet = CalendarSheet.History(date)
+            }
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
+                .padding(LocalScreenMargin.current),
+            verticalArrangement = Arrangement.spacedBy(style.gap)
+        ) {
+            TopBar(
+                style = style,
+                title = title(scroll.anchor, today, style),
+                todoOpen = todoOpen,
+                onTitleClick = { todoOpen = false; scroll.show(today) },
+                onJumpClick = { picking = true },
+                onTodoClick = { edit(null); todoOpen = !todoOpen },
+                onSettingsClick = onSettingsClick,
+                onStep = {
+                    todoOpen = false
+                    scroll.show(CalendarGrid.shifted(scroll.anchor, it, style.look))
+                }
+            )
+            if (viewModel.sync.status == CalendarSync.Status.SignedOut) {
+                SyncButton(viewModel.sync, style)
+            }
+            if (todoOpen) {
+                TodoPanel(store, style, Modifier.weight(1f))
+            } else {
+                WeekdayHeader(style, today)
+                WeekGrid(
+                    scroll = scroll,
+                    store = store,
+                    style = style,
+                    today = today,
+                    editing = editing,
+                    onAction = ::onAction,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                )
+            }
+        }
+
+        editing?.let { date ->
+            DayEditor(
+                date = date,
+                store = store,
+                style = style,
+                onAction = { onAction(date, it) },
+                onDone = { edit(null) }
+            )
+        }
+    }
+
+    if (active) AccountQuestion(viewModel.sync)
+    if (picking) {
+        DatePick(scroll.anchor, onPick = { todoOpen = false; scroll.show(it) }) { picking = false }
+    }
+    CalendarSheets(sheet, store, firstWeekday = style.look.firstWeekday) { sheet = null }
+}
+
+@Composable
+private fun CalendarSheets(
+    sheet: CalendarSheet?,
+    store: CalendarStore,
+    firstWeekday: Int,
+    onDismiss: () -> Unit
+) {
+    when (sheet) {
+        null -> Unit
+        is CalendarSheet.DayColor -> DayColorSheet(sheet.date, store, onDismiss)
+        is CalendarSheet.ColorDays -> ColorDaysSheet(sheet.date, store, onDismiss)
+        is CalendarSheet.Repeating -> RepeatingSheet(sheet.date, store, firstWeekday, onDismiss)
+        is CalendarSheet.History -> HistorySheet(sheet.date, store, onDismiss)
+    }
+}
+
+/** Only until signed in; from then on it syncs by itself. */
+@Composable
+private fun SyncButton(sync: CalendarSync, style: CalendarStyle) {
+    val context = LocalContext.current
+    Text(
+        sync.signInError ?: if (sync.isSigningIn) "Signing in…" else "Sync with Glance",
+        modifier = Modifier
+            .fillMaxWidth()
+            .calendarTile(style, editing = true)
+            .clip(style.shape)
+            .clickable(enabled = !sync.isSigningIn) { sync.signIn(context) }
+            .padding(vertical = 10.dp, horizontal = 8.dp),
+        style = style.header,
+        color = style.text,
+        textAlign = TextAlign.Center
+    )
+}
+
+private val TodayFormat = DateTimeFormatter.ofPattern("EEE, MMM d")
+private val MonthFormat = DateTimeFormatter.ofPattern("MMMM yyyy")
+
+private fun title(anchor: LocalDate, today: LocalDate, style: CalendarStyle): String =
+    if (style.look.displayMode == DisplayMode.FullMonth) anchor.format(MonthFormat)
+    else "Today is ${today.format(TodayFormat)}"
+
+@Composable
+private fun TopBar(
+    style: CalendarStyle,
+    title: String,
+    todoOpen: Boolean,
+    onTitleClick: () -> Unit,
+    onJumpClick: () -> Unit,
+    onTodoClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onStep: (Int) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .calendarTile(style)
+            .padding(start = 8.dp, end = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            title,
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClickLabel = "Go to today", onClick = onTitleClick)
+                .padding(vertical = 8.dp),
+            style = style.header,
+            color = style.muted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        CalendarIcon(R.drawable.ic_calendar, "Jump to a date", style, onClick = onJumpClick)
+        CalendarIcon(
+            R.drawable.ic_checklist, "To-do list", style, highlighted = todoOpen,
+            onClick = onTodoClick
+        )
+        CalendarIcon(R.drawable.ic_settings, "Calendar settings", style, onClick = onSettingsClick)
+        CalendarIcon(R.drawable.ic_chevron_left, "Previous", style) { onStep(-1) }
+        CalendarIcon(R.drawable.ic_chevron_right, "Next", style) { onStep(1) }
+    }
+}
+
+@Composable
+internal fun CalendarIcon(
+    @DrawableRes icon: Int,
+    description: String,
+    style: CalendarStyle,
+    modifier: Modifier = Modifier,
+    size: Dp = 34.dp,
+    highlighted: Boolean = false,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .clickable(onClickLabel = description, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painterResource(icon),
+            contentDescription = description,
+            modifier = Modifier.size(18.dp),
+            tint = if (highlighted) style.text else style.text.copy(alpha = 0.72f)
+        )
+    }
+}
+
+/** What is behind the calendar: the dimmed wallpaper, or one dark colour. */
+fun calendarBackground(showWallpaper: Boolean, dimPercent: Int): Color =
+    if (showWallpaper) Color.Black.copy(alpha = dimPercent / 100f) else Color(0xFF101114)

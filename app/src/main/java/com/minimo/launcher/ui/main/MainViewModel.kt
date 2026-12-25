@@ -6,14 +6,15 @@ import androidx.lifecycle.viewModelScope
 import com.minimo.launcher.data.CustomFonts
 import com.minimo.launcher.data.FontUse
 import com.minimo.launcher.data.PreferenceHelper
+import com.minimo.launcher.ui.theme.CustomColors
 import com.minimo.launcher.utils.HomePressedNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
@@ -45,7 +46,9 @@ class MainViewModel @Inject constructor(
                             enableWallpaperOnDrawer = prefs.enableWallpaperOnDrawer,
                             dimWallpaper = prefs.dimWallpaper,
                             dimWallpaperPercentage = prefs.dimWallpaperPercentage,
-                            lightTextOnWallpaper = prefs.lightTextOnWallpaper
+                            lightTextOnWallpaper = prefs.lightTextOnWallpaper,
+                            customColors = prefs.customColors ?: CustomColors.Default,
+                            screenMargin = prefs.screenMargin
                         )
                     }
                 }

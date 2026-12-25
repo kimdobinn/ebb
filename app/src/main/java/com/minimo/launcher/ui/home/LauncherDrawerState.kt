@@ -80,6 +80,10 @@ class LauncherDrawerState internal constructor(
 
     val isOpen: Boolean get() = target == 1f
 
+    /** Opened to type a search: the keyboard comes up whatever the setting says. */
+    var isSearchRequested by mutableStateOf(false)
+        private set
+
     /** Which screen is in front: the one that owns input, system bar colours and the wallpaper. */
     val showsDrawer by derivedStateOf { progressState.floatValue >= 0.5f }
 
@@ -148,6 +152,11 @@ class LauncherDrawerState internal constructor(
 
     fun open() = settleTo(1f, 0f)
 
+    fun openSearch() {
+        isSearchRequested = true
+        open()
+    }
+
     fun close() = settleTo(0f, 0f)
 
     /** Shows the drawer open at once, with no animation. */
@@ -208,6 +217,7 @@ class LauncherDrawerState internal constructor(
 
     private fun onSettled(value: Float) {
         if (value != 0f || !openedSinceClosed) return
+        isSearchRequested = false
         openedSinceClosed = false
         onClosed()
         session++
@@ -224,17 +234,27 @@ class LauncherDrawerState internal constructor(
 /** [onClosed] runs each time the drawer finishes closing after being opened. */
 @Composable
 fun rememberLauncherDrawerState(onClosed: () -> Unit): LauncherDrawerState {
+    val height = LocalWindowInfo.current.containerSize.height
+    return rememberSwipeState(height * SWIPE_DISTANCE_FRACTION, onClosed)
+}
+
+/** The calendar page, which slides in from the right: the same state, dragged sideways. */
+@Composable
+fun rememberCalendarPageState(): LauncherDrawerState =
+    rememberSwipeState(LocalWindowInfo.current.containerSize.width.toFloat(), onClosed = {})
+
+@Composable
+private fun rememberSwipeState(distancePx: Float, onClosed: () -> Unit): LauncherDrawerState {
     val scope = rememberCoroutineScope()
     val state = rememberSaveable(saver = LauncherDrawerState.saver(scope)) {
         LauncherDrawerState(initiallyOpen = false, initialSession = 0, scope = scope)
     }
     val density = LocalDensity.current
-    val height = LocalWindowInfo.current.containerSize.height
     // Applied after each composition, so before any gesture can reach the state.
     SideEffect {
         state.onClosed = onClosed
         with(density) {
-            state.swipeDistancePx = (height * SWIPE_DISTANCE_FRACTION).coerceAtLeast(1f)
+            state.swipeDistancePx = distancePx.coerceAtLeast(1f)
             state.velocityThresholdPx = VELOCITY_THRESHOLD.toPx()
             state.positionalThresholdPx = POSITIONAL_THRESHOLD.toPx()
         }

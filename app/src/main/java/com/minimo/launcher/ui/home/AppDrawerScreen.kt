@@ -54,6 +54,7 @@ import com.minimo.launcher.ui.home.components.FolderDialogs
 import com.minimo.launcher.ui.home.components.LauncherListItem
 import com.minimo.launcher.ui.home.components.MinimoSettingsItem
 import com.minimo.launcher.ui.home.components.rememberLauncherItemStyle
+import com.minimo.launcher.ui.theme.LocalScreenMargin
 import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.FastScrollerAlignment
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -80,7 +81,7 @@ fun AppDrawerScreen(
         keyboard = keyboard,
         drawerState = drawerState,
         searchVisible = searchVisible,
-        autoOpen = state.autoOpenKeyboardAllApps
+        autoOpen = state.autoOpenKeyboardAllApps || drawerState.isSearchRequested
     )
 
     DisposableEffect(Unit) {
@@ -225,7 +226,8 @@ fun AppDrawerScreen(
                 detectTapGestures(
                     onLongPress = { onSettingsClickState.value() }
                 )
-            },
+            }
+            .padding(LocalScreenMargin.current),
         containerColor = Color.Transparent,
         // Ripples take the content colour, which would stay black over a transparent container.
         contentColor = textColor,

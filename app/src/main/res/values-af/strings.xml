@@ -36,20 +36,10 @@
     <string name="uninstall">Deïnstalleer</string>
     <string name="show_keyboard">Wys sleutelbord</string>
     <string name="show_keyboard_when_the_drawer_is_opened">Wys die sleutelbord wanneer die applaai oopgemaak word</string>
-    <string name="double_tap_to_lock">Dubbeltik om te sluit</string>
-    <string name="on_home_screen_double_tap_on_empty_space_to_lock">Dubbeltik op \'n leë plek op die tuisskerm om die skerm te sluit</string>
     <string name="sample_app">Voorbeeld-app</string>
     <string name="show_home_clock">Wys horlosie op tuisskerm</string>
-    <string name="enable_device_admin_first">Aktiveer eers toesteladministrateur!</string>
-    <string name="you_need_to_enable_admin_access_to_lock_the_screen">Jy moet administrateurtoegang aktiveer om die skerm te sluit</string>
-    <string name="accessibility_service_description">Toeganklikheidtoestemming is nodig om die skerm af te skakel deur te dubbeltik</string>
-    <string name="enable_accessibility_permission_for_minimo">Aktiveer toeganklikheidtoestemming vir ebb</string>
-    <string name="admin_enabled">Administrateur geaktiveer</string>
-    <string name="admin_disabled">Administrateur gedeaktiveer</string>
     <string name="dismiss">Maak toe</string>
 
-    <string name="enable_accessibility_dialog_title">Aktiveer toeganklikheid</string>
-    <string name="enable_accessibility_dialog_message">Toeganklikheidtoestemming is nodig om die skerm af te skakel deur te dubbeltik.\nGeen data word tydens die proses ingesamel nie.\n\nOm die toestemming te gee, aktiveer toeganklikheid vir %s in die instellings.</string>
     <string name="open_settings">Maak instellings oop</string>
     <string name="show_battery_level">Wys batteryvlak</string>
     <string name="favourites_only">Net gunstelinge</string>
@@ -80,7 +70,6 @@
     <string name="default_app">Verstek</string>
     <string name="choose">Kies</string>
     <string name="screen_time_app">Skermtyd-app</string>
-    <string name="home_swipe_left_app">App vir swiep links op tuisskerm</string>
     <string name="home_swipe_right_app">App vir swiep regs op tuisskerm</string>
     <string name="none">Geen</string>
     <string name="font">Lettertipe</string>

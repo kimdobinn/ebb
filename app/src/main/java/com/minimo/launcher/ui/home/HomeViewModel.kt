@@ -293,7 +293,6 @@ class HomeViewModel @Inject constructor(
                             drawerTextSize = prefs.drawerTextSize,
                             autoOpenKeyboardAllApps = prefs.autoOpenKeyboardAllApps,
                             homeClockMode = prefs.homeClockMode,
-                            doubleTapToLock = prefs.doubleTapToLock,
                             timeFormat = prefs.timeFormat,
                             showBatteryLevel = prefs.showBatteryLevel,
                             showHiddenAppsInSearch = prefs.showHiddenAppsInSearch,
@@ -318,6 +317,7 @@ class HomeViewModel @Inject constructor(
                             enableWallpaper = prefs.enableWallpaper,
                             enableWallpaperOnDrawer = prefs.enableWallpaperOnDrawer,
                             showScreenTimeWidget = prefs.showScreenTimeWidget,
+                            showStopwatch = prefs.showStopwatch,
                             // Turned back on, it shows nothing until counted again.
                             screenTimeMinutes = state.screenTimeMinutes
                                 .takeIf { prefs.showScreenTimeWidget },
@@ -326,7 +326,6 @@ class HomeViewModel @Inject constructor(
                             batteryAppPreference = prefs.batteryAppPreference,
                             calendarAppPreference = prefs.calendarAppPreference,
                             screenTimeAppPreference = prefs.screenTimeAppPreference,
-                            swipeLeftAppPreference = prefs.swipeLeftAppPreference,
                             swipeRightAppPreference = prefs.swipeRightAppPreference,
                             enableFastScroller = prefs.enableFastScroller,
                             fastScrollerAlignment = prefs.fastScrollerAlignment,
@@ -612,12 +611,9 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /** A left or right swipe on Home launches the app chosen for it. */
-    fun onHorizontalSwipe(toRight: Boolean) {
-        val state = _state.value
-        onPreferenceAppLaunchRequest(
-            if (toRight) state.swipeRightAppPreference else state.swipeLeftAppPreference
-        )
+    /** A swipe to the right on Home's empty space launches the app chosen for it. */
+    fun onSwipeRight() {
+        onPreferenceAppLaunchRequest(_state.value.swipeRightAppPreference)
     }
 
     fun onPreferenceAppLaunchRequest(preference: String): Boolean {

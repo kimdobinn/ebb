@@ -4,7 +4,6 @@ import android.icu.text.MeasureFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
 import android.icu.util.ULocale
-import androidx.compose.foundation.clickable
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,6 +14,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import dev.ebb.ui.slideToOpen
 
 /** Today's screen time, in the language's short units, like "2h 5m". */
 @Composable
@@ -27,7 +27,7 @@ fun ScreenTimeView(
     val format = rememberScreenTimeFormat()
 
     Text(
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.slideToOpen(onOpen = onClick),
         text = remember(format, minutes) { formatScreenTime(format, minutes) },
         fontWeight = FontWeight.Bold,
         fontSize = 18.sp,

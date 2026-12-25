@@ -1,6 +1,7 @@
 package com.minimo.launcher.ui.settings.customisation
 
 import com.minimo.launcher.data.CustomFont
+import com.minimo.launcher.ui.theme.CustomColors
 import com.minimo.launcher.ui.theme.ThemeMode
 import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.FastScrollerAlignment
@@ -17,6 +18,9 @@ data class CustomisationState(
     val fontError: Int? = null,
     // One value for Home and the drawer, as are the wallpaper and the icons.
     val textSize: Float = Constants.DEFAULT_HOME_TEXT_SIZE.toFloat(),
+    /** Null until the custom theme is first chosen. */
+    val customColors: CustomColors? = null,
+    val screenMargin: Int = Constants.DEFAULT_SCREEN_MARGIN,
     val showWallpaper: Boolean = false,
     val showAppIcons: Boolean = false,
     val iconPack: String = "",
@@ -26,12 +30,11 @@ data class CustomisationState(
     val timeFormat: HomeTimeFormat = HomeTimeFormat.TwelveHour,
     val showBatteryLevel: Boolean = false,
     val showScreenTimeWidget: Boolean = false,
+    val showStopwatch: Boolean = false,
     val screenTimeAppName: String = "",
     // Tapping the screen time on Home opens ebb's own screen time details.
     val screenTimeOpensDetails: Boolean = false,
     val notificationDot: Boolean = false,
-    val doubleTapToLock: Boolean = false,
-    val swipeLeftAppName: String = "",
     val swipeRightAppName: String = "",
     val enableFastScroller: Boolean = false,
     val fastScrollerAlignment: FastScrollerAlignment = FastScrollerAlignment.Right,

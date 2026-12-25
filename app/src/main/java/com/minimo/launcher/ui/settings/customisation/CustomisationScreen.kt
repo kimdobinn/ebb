@@ -54,7 +54,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.settings.app_picker.AppPickerDialog
-import com.minimo.launcher.ui.settings.customisation.components.EnableAccessibilityDialog
 import com.minimo.launcher.ui.settings.customisation.components.EnableAppUsageDialog
 import com.minimo.launcher.ui.settings.customisation.components.EnableNotificationsDialog
 import com.minimo.launcher.ui.settings.customisation.components.FontDropdown
@@ -63,18 +62,18 @@ import com.minimo.launcher.ui.settings.customisation.components.SettingsDropdown
 import com.minimo.launcher.ui.settings.customisation.components.ThemeDropdown
 import com.minimo.launcher.ui.settings.customisation.components.TimeFormatDropdown
 import com.minimo.launcher.ui.settings.customisation.components.ToggleItem
+import com.minimo.launcher.ui.theme.CustomColors
 import com.minimo.launcher.ui.theme.Dimens
 import com.minimo.launcher.ui.theme.ThemeMode
 import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.FastScrollerAlignment
 import com.minimo.launcher.utils.StringUtils
-import com.minimo.launcher.utils.hasLockScreenPermission
 import com.minimo.launcher.utils.isAppUsagePermissionGranted
 import com.minimo.launcher.utils.isNotificationPermissionGranted
 import com.minimo.launcher.utils.openNotificationSettings
 import com.minimo.launcher.utils.openUsageAccessSettings
-import com.minimo.launcher.utils.removeLockScreenPermission
-import com.minimo.launcher.utils.requestLockScreenPermission
+import dev.ebb.ui.ColorRow
+import dev.ebb.ui.SliderRow
 import kotlin.math.roundToInt
 
 /** Settings not offered here keep the defaults in [com.minimo.launcher.data.Prefs]. */
@@ -105,21 +104,15 @@ fun CustomisationScreen(
         }
     }
 
-    var showEnableAccessibilityDialog by remember { mutableStateOf(false) }
-    var hasLockScreenPermission by remember {
-        mutableStateOf(context.hasLockScreenPermission())
-    }
     var showEnableNotificationPermissionDialog by remember { mutableStateOf(false) }
     var showEnableAppUsagePermissionDialog by remember { mutableStateOf(false) }
     var showScreenTimeAppPicker by remember { mutableStateOf(false) }
-    var showSwipeLeftAppPicker by remember { mutableStateOf(false) }
     var showSwipeRightAppPicker by remember { mutableStateOf(false) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
 
     LaunchedEffect(Unit) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            hasLockScreenPermission = context.hasLockScreenPermission()
             // Picks up packs installed or removed while the user was away from this screen.
             viewModel.refreshIconPacks()
 
@@ -176,12 +169,37 @@ fun CustomisationScreen(
                 .fillMaxSize()
                 .padding(paddingValues),
         ) {
+            val shownColors = MaterialTheme.colorScheme
+            val customColors = state.customColors ?: CustomColors.Default
             ThemeDropdown(
                 selectedTheme = state.themeMode ?: ThemeMode.System,
                 blackTheme = state.blackTheme,
                 useDynamicTheme = false,
-                onOptionSelected = viewModel::onThemeModeChanged
+                customColors = customColors,
+                onOptionSelected = { theme ->
+                    // A custom theme starts from the one it replaces.
+                    if (theme == ThemeMode.Custom && state.customColors == null) {
+                        viewModel.onCustomColorsChanged(
+                            CustomColors(
+                                shownColors.surface, shownColors.onSurface, shownColors.primary
+                            )
+                        )
+                    }
+                    viewModel.onThemeModeChanged(theme)
+                }
             )
+
+            if (state.themeMode == ThemeMode.Custom) {
+                ColorRow(stringResource(R.string.background_color), customColors.background) {
+                    viewModel.onCustomColorsChanged(customColors.copy(background = it))
+                }
+                ColorRow(stringResource(R.string.text_color), customColors.text) {
+                    viewModel.onCustomColorsChanged(customColors.copy(text = it))
+                }
+                ColorRow(stringResource(R.string.accent_color), customColors.accent) {
+                    viewModel.onCustomColorsChanged(customColors.copy(accent = it))
+                }
+            }
 
             if (state.themeMode?.isCustom != true) {
                 ToggleItem(
@@ -204,6 +222,14 @@ fun CustomisationScreen(
             TextSizeSlider(
                 textSize = state.textSize,
                 onTextSizeChanged = viewModel::onTextSizeChanged
+            )
+
+            SliderRow(
+                title = stringResource(R.string.screen_margin),
+                value = state.screenMargin,
+                range = Constants.SCREEN_MARGIN_RANGE,
+                step = 4,
+                onChange = viewModel::onScreenMarginChanged
             )
 
             ToggleItem(
@@ -294,6 +320,14 @@ fun CustomisationScreen(
             Spacer(modifier = Modifier.height(4.dp))
 
             ToggleItem(
+                title = stringResource(R.string.show_stopwatch),
+                isChecked = state.showStopwatch,
+                onToggleClick = viewModel::onToggleStopwatch
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            ToggleItem(
                 title = stringResource(R.string.notification_dots),
                 subtitle = stringResource(R.string.display_a_notification_dot_on_the_home_screen_apps),
                 isChecked = state.notificationDot,
@@ -308,54 +342,6 @@ fun CustomisationScreen(
                         }
                     }
                 }
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            ToggleItem(
-                title = stringResource(R.string.double_tap_to_lock),
-                subtitle = stringResource(R.string.on_home_screen_double_tap_on_empty_space_to_lock),
-                // Show the effective state without erasing the saved user choice when the OS
-                // temporarily reports the lock-screen permission as unavailable.
-                isChecked = state.doubleTapToLock && hasLockScreenPermission,
-                onToggleClick = {
-                    // Recheck on each tap because the permission may have changed outside the app.
-                    val permissionGranted = context.hasLockScreenPermission()
-                    hasLockScreenPermission = permissionGranted
-
-                    when {
-                        // The feature is active, so this tap explicitly disables the preference.
-                        // On Android 8, removeLockScreenPermission also revokes device admin.
-                        state.doubleTapToLock && permissionGranted -> {
-                            viewModel.onDoubleTapToLockChanged(false)
-                            context.removeLockScreenPermission()
-                        }
-
-                        // Permission already exists; no system settings round trip is required.
-                        permissionGranted -> {
-                            viewModel.onDoubleTapToLockChanged(true)
-                        }
-
-                        // Android 9+ requires the user to enable Minimo's accessibility service.
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P -> {
-                            showEnableAccessibilityDialog = true
-                        }
-
-                        // Android 8 uses the legacy device-admin permission flow directly.
-                        else -> {
-                            viewModel.onDoubleTapToLockChanged(true)
-                            context.requestLockScreenPermission()
-                        }
-                    }
-                }
-            )
-
-            AppSelectionItem(
-                title = stringResource(R.string.home_swipe_left_app),
-                selectedAppName = state.swipeLeftAppName,
-                defaultText = stringResource(R.string.none),
-                onDefaultClick = { viewModel.onSwipeLeftAppChanged("") },
-                onChooseClick = { showSwipeLeftAppPicker = true }
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -419,21 +405,6 @@ fun CustomisationScreen(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        if (showEnableAccessibilityDialog) {
-            EnableAccessibilityDialog(
-                onConfirm = {
-                    // Persist the user's intent before leaving the app. The switch only appears
-                    // enabled after the lifecycle permission check observes the granted service.
-                    viewModel.onDoubleTapToLockChanged(true)
-                    context.requestLockScreenPermission()
-                    showEnableAccessibilityDialog = false
-                },
-                onDismiss = {
-                    showEnableAccessibilityDialog = false
-                }
-            )
-        }
-
         if (showEnableNotificationPermissionDialog) {
             EnableNotificationsDialog(
                 onConfirm = {
@@ -465,16 +436,6 @@ fun CustomisationScreen(
                 onAppSelected = { appInfo ->
                     viewModel.onScreenTimeAppChanged(appInfo.preferenceValue)
                     showScreenTimeAppPicker = false
-                }
-            )
-        }
-
-        if (showSwipeLeftAppPicker) {
-            AppPickerDialog(
-                onDismissRequest = { showSwipeLeftAppPicker = false },
-                onAppSelected = { appInfo ->
-                    viewModel.onSwipeLeftAppChanged(appInfo.preferenceValue)
-                    showSwipeLeftAppPicker = false
                 }
             )
         }

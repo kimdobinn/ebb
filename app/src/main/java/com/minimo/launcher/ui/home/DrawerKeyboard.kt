@@ -194,7 +194,7 @@ class DrawerKeyboard internal constructor(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun rememberDrawerImeInsets(): WindowInsets {
+internal fun rememberDrawerImeInsets(): WindowInsets {
     val target = WindowInsets.imeAnimationTarget
     val density = LocalDensity.current
     val tracker = rememberImeAnimationTracker()

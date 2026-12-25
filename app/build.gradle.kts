@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import java.util.Properties
 
 plugins {
@@ -15,6 +16,23 @@ val keystoreProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
+// The Firebase project the calendar shares with Glance. The file is not in git; without it ebb
+// builds with a calendar that stays on the phone.
+val firebase: Map<String, String> = file("google-services.json").takeIf { it.exists() }?.let { file ->
+    val config = JsonSlurper().parse(file) as Map<*, *>
+    val project = config["project_info"] as Map<*, *>
+    val client = (config["client"] as List<*>).first() as Map<*, *>
+    val webClient = (client["oauth_client"] as List<*>).map { it as Map<*, *> }
+        .first { it["client_type"] == 3 }
+    mapOf(
+        "FIREBASE_APP_ID" to (client["client_info"] as Map<*, *>)["mobilesdk_app_id"] as String,
+        "FIREBASE_API_KEY" to
+                ((client["api_key"] as List<*>).first() as Map<*, *>)["current_key"] as String,
+        "FIREBASE_PROJECT_ID" to project["project_id"] as String,
+        "GOOGLE_WEB_CLIENT_ID" to webClient["client_id"] as String
+    )
+} ?: emptyMap()
+
 android {
     namespace = "com.minimo.launcher"
     compileSdk = 37
@@ -24,9 +42,12 @@ android {
         applicationId = "dev.ebb.android"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        listOf(
+            "FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_PROJECT_ID", "GOOGLE_WEB_CLIENT_ID"
+        ).forEach { buildConfigField("String", it, "\"${firebase[it].orEmpty()}\"") }
     }
 
     buildFeatures {
@@ -108,4 +129,12 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.2.1")
 
     implementation("com.jakewharton.timber:timber:5.0.1")
+
+    // Calendar sync with Glance
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
 }

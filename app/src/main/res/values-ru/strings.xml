@@ -36,20 +36,10 @@
     <string name="uninstall">Удалить</string>
     <string name="show_keyboard">Показывать клавиатуру</string>
     <string name="show_keyboard_when_the_drawer_is_opened">Показывать клавиатуру при открытии меню приложений</string>
-    <string name="double_tap_to_lock">Блокировка двойным касанием</string>
-    <string name="on_home_screen_double_tap_on_empty_space_to_lock">Дважды коснитесь пустого места на главном экране, чтобы заблокировать экран</string>
     <string name="sample_app">Пример приложения</string>
     <string name="show_home_clock">Показывать часы на главном экране</string>
-    <string name="enable_device_admin_first">Сначала включите администратора устройства!</string>
-    <string name="you_need_to_enable_admin_access_to_lock_the_screen">Чтобы блокировать экран, нужно предоставить права администратора</string>
-    <string name="accessibility_service_description">Разрешение специальных возможностей нужно, чтобы выключать экран двойным касанием</string>
-    <string name="enable_accessibility_permission_for_minimo">Включите специальные возможности для ebb</string>
-    <string name="admin_enabled">Администратор включён</string>
-    <string name="admin_disabled">Администратор отключён</string>
     <string name="dismiss">Закрыть</string>
 
-    <string name="enable_accessibility_dialog_title">Включите специальные возможности</string>
-    <string name="enable_accessibility_dialog_message">Разрешение специальных возможностей нужно, чтобы выключать экран двойным касанием.\nНикакие данные при этом не собираются.\n\nЧтобы дать разрешение, включите специальные возможности для %s в настройках.</string>
     <string name="open_settings">Открыть настройки</string>
     <string name="show_battery_level">Показывать уровень заряда</string>
     <string name="favourites_only">Только избранные</string>
@@ -80,7 +70,6 @@
     <string name="default_app">По умолчанию</string>
     <string name="choose">Выбрать</string>
     <string name="screen_time_app">Приложение экранного времени</string>
-    <string name="home_swipe_left_app">Приложение для свайпа влево на главном экране</string>
     <string name="home_swipe_right_app">Приложение для свайпа вправо на главном экране</string>
     <string name="none">Нет</string>
     <string name="font">Шрифт</string>

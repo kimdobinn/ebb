@@ -3,6 +3,8 @@ package com.minimo.launcher.utils
 import android.content.pm.ActivityInfo
 
 object Constants {
+    const val DEFAULT_SCREEN_MARGIN = 16
+    val SCREEN_MARGIN_RANGE = 0..48
     const val INTRO_MINIMUM_FAVOURITE_COUNT = 1
 
     const val DEFAULT_HOME_TIME_TEXT_SIZE = 30

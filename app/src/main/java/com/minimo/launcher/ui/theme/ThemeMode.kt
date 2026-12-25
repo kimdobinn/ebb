@@ -9,6 +9,9 @@ enum class ThemeMode(
     internal val darkPreset: ThemePreset? = null
 ) {
     System, Dark, Light,
+
+    /** The colours chosen in Customization; see [CustomColors]. */
+    Custom,
     ClassicPaper(
         ThemePreset(
             name = "Classic Paper",
@@ -198,5 +201,5 @@ enum class ThemeMode(
     );
 
     val isCustom: Boolean
-        get() = preset != null
+        get() = preset != null || this == Custom
 }

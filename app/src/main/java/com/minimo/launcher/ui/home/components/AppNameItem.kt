@@ -37,6 +37,7 @@ import com.minimo.launcher.ui.theme.Dimens
 import com.minimo.launcher.utils.AppIconAlignment
 import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.LoadedAppIcon
+import dev.ebb.ui.slideToOpen
 
 @Composable
 fun AppNameItem(
@@ -56,6 +57,8 @@ fun AppNameItem(
     appIcon: LoadedAppIcon? = null,
     appIconSizeScale: Float = Constants.DEFAULT_APP_ICON_SIZE_PERCENT / 100f,
     appIconAlignment: AppIconAlignment = AppIconAlignment.Left,
+    // Home's apps open by sliding them to the right instead of a tap.
+    slideToOpen: Boolean = false,
     onClick: () -> Unit,
     onToggleFavouriteClick: () -> Unit,
     onRenameClick: () -> Unit,
@@ -79,6 +82,10 @@ fun AppNameItem(
     onRemoveFromFolderClick: (() -> Unit)? = null
 ) {
     var appBottomSheetVisible by remember { mutableStateOf(false) }
+    val openMenu = {
+        onLongClick()
+        appBottomSheetVisible = true
+    }
     val lineHeight = textSize * 1.2
     val hasBadge = badgeRes != null
 
@@ -112,12 +119,15 @@ fun AppNameItem(
     ) {
         Row(
             modifier = (if (compactTouchArea) Modifier else Modifier.fillMaxWidth())
-                .combinedClickable(
-                    enabled = clickEnabled,
-                    onClick = onClick,
-                    onLongClick = {
-                        onLongClick()
-                        appBottomSheetVisible = true
+                .then(
+                    if (slideToOpen) {
+                        Modifier.slideToOpen(onLongPress = openMenu, onOpen = onClick)
+                    } else {
+                        Modifier.combinedClickable(
+                            enabled = clickEnabled,
+                            onClick = onClick,
+                            onLongClick = openMenu
+                        )
                     }
                 )
                 .padding(paddingValues),

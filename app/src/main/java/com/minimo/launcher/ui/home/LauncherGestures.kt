@@ -14,13 +14,14 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Velocity
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 // Swipes on Home and the App Drawer. The screens only attach these: the connections to their
 // lists, the modifiers to their roots.
@@ -33,7 +34,7 @@ private const val TOUCH_GRACE_MILLIS = 150L
 private const val SHADE_DRAG_FRACTION = 0.8f
 private const val SHADE_FLING_VELOCITY = 1000f
 
-// A Home left or right swipe launches its app once dragged this fraction of the screen width.
+// A Home swipe to the right launches its app once dragged this fraction of the screen width.
 private const val HORIZONTAL_SWIPE_FRACTION = 0.15f
 
 /**
@@ -103,20 +104,60 @@ fun rememberDrawerSwipeConnection(
 }
 
 /**
- * Home's left and right swipes. [onSwipe] gets whether it went right; keep it stable (e.g. a
- * function reference), as a new one restarts the gesture detection.
+ * Home's sideways swipes: to the left pulls the calendar in with the finger, to the right runs
+ * [onSwipeRight]. Keep that stable (e.g. a function reference): a new one restarts the detection.
  */
-fun Modifier.horizontalSwipes(windowWidthPx: Int, onSwipe: (toRight: Boolean) -> Unit): Modifier =
-    pointerInput(windowWidthPx, onSwipe) {
-        val thresholdPx = windowWidthPx * HORIZONTAL_SWIPE_FRACTION
-        var dragX = 0f
+fun Modifier.homeSideSwipes(calendarState: LauncherDrawerState, onSwipeRight: () -> Unit): Modifier =
+    pointerInput(calendarState, onSwipeRight) {
+        // Home moves with the finger, so the speed is measured from the distances, not from
+        // positions on Home.
+        val tracker = VelocityTracker()
+        var dragged = 0f
+        var dragRight = 0f
         detectHorizontalDragGestures(
-            onDragStart = { dragX = 0f },
-            onDragEnd = {
-                if (dragX > thresholdPx) onSwipe(true) else if (dragX < -thresholdPx) onSwipe(false)
-                dragX = 0f
+            onDragStart = {
+                dragged = 0f
+                dragRight = 0f
+                tracker.resetTracking()
             },
-            onHorizontalDrag = { _, dragAmount -> dragX += dragAmount }
+            onDragEnd = {
+                if (calendarState.isDragging) {
+                    calendarState.release(tracker.calculateVelocity().x)
+                } else if (dragRight > size.width * HORIZONTAL_SWIPE_FRACTION) {
+                    onSwipeRight()
+                }
+            },
+            onDragCancel = { calendarState.release(0f) },
+            onHorizontalDrag = { change, amount ->
+                dragged += amount
+                tracker.addPosition(change.uptimeMillis, Offset(dragged, 0f))
+                if (calendarState.isDragging || (dragRight <= 0f && amount < 0f)) {
+                    calendarState.dragBy(amount)
+                } else {
+                    dragRight += amount
+                }
+            }
+        )
+    }
+
+/** The calendar's own swipe, which pushes it back to the right. */
+fun Modifier.calendarSideSwipes(calendarState: LauncherDrawerState): Modifier =
+    pointerInput(calendarState) {
+        // Measured as on Home: the page moves with the finger too.
+        val tracker = VelocityTracker()
+        var dragged = 0f
+        detectHorizontalDragGestures(
+            onDragStart = {
+                dragged = 0f
+                tracker.resetTracking()
+            },
+            onDragEnd = { calendarState.release(tracker.calculateVelocity().x) },
+            onDragCancel = { calendarState.release(0f) },
+            onHorizontalDrag = { change, amount ->
+                dragged += amount
+                tracker.addPosition(change.uptimeMillis, Offset(dragged, 0f))
+                calendarState.dragBy(amount)
+            }
         )
     }
 

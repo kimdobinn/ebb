@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.minimo.launcher.R
+import com.minimo.launcher.ui.theme.CustomColors
 import com.minimo.launcher.ui.theme.Dimens
 import com.minimo.launcher.ui.theme.ThemeMode
 import com.minimo.launcher.ui.theme.themeColorScheme
@@ -53,11 +54,12 @@ fun ThemeDropdown(
     selectedTheme: ThemeMode,
     blackTheme: Boolean,
     useDynamicTheme: Boolean,
+    customColors: CustomColors,
     onOptionSelected: (ThemeMode) -> Unit
 ) {
     val context = LocalContext.current
     val selectedLabel = StringUtils.themeModeText(context, selectedTheme)
-    val selectedColors = themeColorScheme(selectedTheme, blackTheme, useDynamicTheme)
+    val selectedColors = themeColorScheme(selectedTheme, blackTheme, useDynamicTheme, customColors)
     var expanded by remember { mutableStateOf(false) }
     val rotationAngle by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
@@ -128,7 +130,8 @@ fun ThemeDropdown(
                 tonalElevation = 0.dp
             ) {
                 ThemeMode.entries.forEach { theme ->
-                    val colors = themeColorScheme(theme, blackTheme, useDynamicTheme)
+                    val colors = 
+                        themeColorScheme(theme, blackTheme, useDynamicTheme, customColors)
                     val isSelected = theme == selectedTheme
 
                     MaterialTheme(colorScheme = colors) {

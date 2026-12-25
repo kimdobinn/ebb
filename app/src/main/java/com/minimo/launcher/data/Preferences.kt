@@ -1,5 +1,6 @@
 package com.minimo.launcher.data
 
+import com.minimo.launcher.ui.theme.CustomColors
 import com.minimo.launcher.ui.theme.ThemeMode
 import com.minimo.launcher.utils.AppIconAlignment
 import com.minimo.launcher.utils.FastScrollerAlignment
@@ -35,7 +36,10 @@ data class MainPreferences(
     val enableWallpaperOnDrawer: Boolean,
     val dimWallpaper: Boolean,
     val dimWallpaperPercentage: Int,
-    val lightTextOnWallpaper: Boolean
+    val lightTextOnWallpaper: Boolean,
+    /** Null until the custom theme is first chosen. */
+    val customColors: CustomColors?,
+    val screenMargin: Int
 )
 
 data class HomePreferences(
@@ -53,7 +57,6 @@ data class HomePreferences(
     val drawerTextSize: Int,
     val autoOpenKeyboardAllApps: Boolean,
     val homeClockMode: HomeClockMode,
-    val doubleTapToLock: Boolean,
     val timeFormat: HomeTimeFormat,
     val showBatteryLevel: Boolean,
     val showHiddenAppsInSearch: Boolean,
@@ -78,12 +81,12 @@ data class HomePreferences(
     val enableWallpaper: Boolean,
     val enableWallpaperOnDrawer: Boolean,
     val showScreenTimeWidget: Boolean,
+    val showStopwatch: Boolean,
     val lightTextOnWallpaper: Boolean,
     val clockAppPreference: String,
     val batteryAppPreference: String,
     val calendarAppPreference: String,
     val screenTimeAppPreference: String,
-    val swipeLeftAppPreference: String,
     val swipeRightAppPreference: String,
     val enableFastScroller: Boolean,
     val fastScrollerAlignment: FastScrollerAlignment,

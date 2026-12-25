@@ -16,10 +16,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,6 +38,7 @@ import com.minimo.launcher.utils.openDefaultCalendarApp
 import com.minimo.launcher.utils.openDefaultClockApp
 import com.minimo.launcher.utils.openDigitalWellbeing
 import com.minimo.launcher.utils.openPowerUsageSummary
+import dev.ebb.stopwatch.StopwatchView
 
 @Composable
 fun HomeBody(
@@ -49,6 +53,8 @@ fun HomeBody(
     useDarkBottomSheetStatusBarIcons: Boolean,
     useDarkBottomSheetNavigationBarIcons: Boolean,
     onDeleteShortcutClick: (AppInfo) -> Unit,
+    /** Where the stopwatch is on the screen. */
+    onStopwatchPlaced: (Rect) -> Unit,
     onScreenTimeDetailsClick: () -> Unit
 ) {
     val context = LocalContext.current
@@ -106,7 +112,9 @@ fun HomeBody(
             .consumeWindowInsets(paddingValues)
     ) {
         val screenTimeMinutes = state.screenTimeMinutes.takeIf { state.showScreenTimeWidget }
-        if (state.showHomeClock || state.showBatteryLevel || state.showScreenTimeWidget) {
+        if (state.showHomeClock || state.showBatteryLevel || state.showScreenTimeWidget ||
+            state.showStopwatch
+        ) {
             Column(
                 modifier = Modifier.padding(
                     horizontal = Dimens.APP_HORIZONTAL_SPACING,
@@ -166,6 +174,15 @@ fun HomeBody(
                         },
                         textColor = textColor,
                         textShadow = textShadow
+                    )
+                }
+
+                if (state.showStopwatch) {
+                    StopwatchView(
+                        horizontalAlignment = state.homeClockAlignment,
+                        textColor = textColor,
+                        textShadow = textShadow,
+                        modifier = Modifier.onGloballyPositioned { onStopwatchPlaced(it.boundsInRoot()) }
                     )
                 }
             }

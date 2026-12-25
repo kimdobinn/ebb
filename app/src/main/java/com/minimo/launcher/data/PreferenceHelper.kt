@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.minimo.launcher.ui.entities.AppPreferenceTarget
 import com.minimo.launcher.ui.entities.toAppPreferenceTarget
+import com.minimo.launcher.ui.theme.CustomColors
 import com.minimo.launcher.ui.theme.ThemeMode
 import com.minimo.launcher.utils.AppIconAlignment
 import com.minimo.launcher.utils.Constants
@@ -22,12 +23,12 @@ import com.minimo.launcher.utils.HomeTimeFormat
 import com.minimo.launcher.utils.MinimoSettingsPosition
 import com.minimo.launcher.utils.ScreenOrientation
 import com.minimo.launcher.utils.SearchMode
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.enums.enumEntries
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** Reads and writes the settings declared in [Prefs]. */
 @Singleton
@@ -129,7 +130,9 @@ class PreferenceHelper @Inject constructor(
         enableWallpaperOnDrawer = this[Prefs.enableWallpaperOnDrawer],
         dimWallpaper = this[Prefs.dimWallpaper],
         dimWallpaperPercentage = this[Prefs.dimWallpaperPercentage],
-        lightTextOnWallpaper = this[Prefs.lightTextOnWallpaper]
+        lightTextOnWallpaper = this[Prefs.lightTextOnWallpaper],
+        customColors = this[Prefs.customColors],
+        screenMargin = this[Prefs.screenMargin]
     )
 
     private fun Preferences.toHome() = HomePreferences(
@@ -147,7 +150,6 @@ class PreferenceHelper @Inject constructor(
         drawerTextSize = this[Prefs.drawerTextSize],
         autoOpenKeyboardAllApps = this[Prefs.autoOpenKeyboardAllApps],
         homeClockMode = this[Prefs.homeClockMode],
-        doubleTapToLock = this[Prefs.doubleTapToLock],
         timeFormat = this[Prefs.timeFormat],
         showBatteryLevel = this[Prefs.showBatteryLevel],
         showHiddenAppsInSearch = this[Prefs.showHiddenAppsInSearch],
@@ -172,12 +174,12 @@ class PreferenceHelper @Inject constructor(
         enableWallpaper = this[Prefs.enableWallpaper],
         enableWallpaperOnDrawer = this[Prefs.enableWallpaperOnDrawer],
         showScreenTimeWidget = this[Prefs.showScreenTimeWidget],
+        showStopwatch = this[Prefs.showStopwatch],
         lightTextOnWallpaper = this[Prefs.lightTextOnWallpaper],
         clockAppPreference = this[Prefs.clockApp],
         batteryAppPreference = this[Prefs.batteryApp],
         calendarAppPreference = this[Prefs.calendarApp],
         screenTimeAppPreference = this[Prefs.screenTimeApp],
-        swipeLeftAppPreference = this[Prefs.swipeLeftApp],
         swipeRightAppPreference = this[Prefs.swipeRightApp],
         enableFastScroller = this[Prefs.enableFastScroller],
         fastScrollerAlignment = this[Prefs.fastScrollerAlignment],
@@ -248,6 +250,13 @@ object Prefs {
     val fontPreference = stringPref("KEY_FONT_PREFERENCE")
     val screenOrientation =
         enumPref("KEY_SCREEN_ORIENTATION", ScreenOrientation.Portrait, storedAs = { it.label })
+    val customColors = Pref(
+        key = stringPreferencesKey("KEY_CUSTOM_COLORS"),
+        default = null,
+        decode = CustomColors::from,
+        encode = { it?.stored() }
+    )
+    val screenMargin = intPref("KEY_SCREEN_MARGIN", Constants.DEFAULT_SCREEN_MARGIN)
     val showStatusBar = boolPref("KEY_SHOW_STATUS_BAR", true)
     val showNavigationBar = boolPref("KEY_SHOW_NAVIGATION_BAR", true)
     val dynamicTheme = boolPref("KEY_DYNAMIC_THEME", false)
@@ -302,9 +311,9 @@ object Prefs {
     val homeTimeFont = optionalStringPref("KEY_HOME_TIME_FONT")
     val showBatteryLevel = boolPref("KEY_SHOW_BATTERY_LEVEL", false)
     val showScreenTimeWidget = boolPref("KEY_SHOW_SCREEN_TIME_WIDGET", false)
+    val showStopwatch = boolPref("KEY_SHOW_STOPWATCH", false)
 
     // Gestures and behaviour
-    val doubleTapToLock = boolPref("KEY_DOUBLE_TAP_TO_LOCK", false)
     val autoOpenApp = boolPref("KEY_AUTO_OPEN_APP", false)
     val autoOpenKeyboardAllApps = boolPref("KEY_AUTO_OPEN_KEYBOARD_ALL_APPS", false)
     val keyboardDoneOpensFirstApp = boolPref("KEY_KEYBOARD_DONE_OPENS_FIRST_APP", false)
@@ -327,8 +336,7 @@ object Prefs {
     val batteryApp = stringPref("KEY_BATTERY_APP_PREFERENCE")
     val calendarApp = stringPref("KEY_CALENDAR_APP_PREFERENCE")
     val screenTimeApp = stringPref("KEY_SCREEN_TIME_APP_PREFERENCE")
-    val swipeLeftApp = stringPref("KEY_SWIPE_LEFT_APP_PREFERENCE")
     val swipeRightApp = stringPref("KEY_SWIPE_RIGHT_APP_PREFERENCE")
     val appTargets =
-        listOf(clockApp, batteryApp, calendarApp, screenTimeApp, swipeLeftApp, swipeRightApp)
+        listOf(clockApp, batteryApp, calendarApp, screenTimeApp, swipeRightApp)
 }

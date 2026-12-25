@@ -50,6 +50,7 @@ object StringUtils {
             ThemeMode.System -> context.getString(R.string.system)
             ThemeMode.Dark -> context.getString(R.string.dark)
             ThemeMode.Light -> context.getString(R.string.light)
+            ThemeMode.Custom -> context.getString(R.string.custom_theme)
             else -> mode?.preset?.name.orEmpty()
         }
     }

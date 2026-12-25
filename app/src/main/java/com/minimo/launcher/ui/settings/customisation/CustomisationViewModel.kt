@@ -15,6 +15,7 @@ import com.minimo.launcher.data.PreferenceHelper
 import com.minimo.launcher.data.Prefs
 import com.minimo.launcher.ui.entities.toAppPreferenceTarget
 import com.minimo.launcher.ui.theme.AvailableFonts
+import com.minimo.launcher.ui.theme.CustomColors
 import com.minimo.launcher.ui.theme.ThemeMode
 import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.FastScrollerAlignment
@@ -22,6 +23,7 @@ import com.minimo.launcher.utils.HomeTimeFormat
 import com.minimo.launcher.utils.IconPackRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,7 +33,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import javax.inject.Inject
 
 @HiltViewModel
 class CustomisationViewModel @Inject constructor(
@@ -66,6 +67,8 @@ class CustomisationViewModel @Inject constructor(
                         blackTheme = main.blackTheme,
                         fontPreference = main.fontPreference,
                         textSize = home.homeTextSize.toFloat(),
+                        customColors = main.customColors,
+                        screenMargin = main.screenMargin,
                         showWallpaper = main.enableWallpaper,
                         showAppIcons = home.showAppIconInHome,
                         iconPack = home.iconPack,
@@ -73,12 +76,11 @@ class CustomisationViewModel @Inject constructor(
                         timeFormat = home.timeFormat,
                         showBatteryLevel = home.showBatteryLevel,
                         showScreenTimeWidget = home.showScreenTimeWidget,
+                        showStopwatch = home.showStopwatch,
                         screenTimeAppName = appNames[home.screenTimeAppPreference].orEmpty(),
                         screenTimeOpensDetails =
                             home.screenTimeAppPreference == Constants.SCREEN_TIME_DETAILS_TARGET,
                         notificationDot = prefs.notificationDot,
-                        doubleTapToLock = home.doubleTapToLock,
-                        swipeLeftAppName = appNames[home.swipeLeftAppPreference].orEmpty(),
                         swipeRightAppName = appNames[home.swipeRightAppPreference].orEmpty(),
                         enableFastScroller = home.enableFastScroller,
                         fastScrollerAlignment = home.fastScrollerAlignment,
@@ -99,7 +101,6 @@ class CustomisationViewModel @Inject constructor(
     private suspend fun resolveAppNames(home: HomePreferences): Map<String, String> {
         val targets = listOf(
             home.screenTimeAppPreference,
-            home.swipeLeftAppPreference,
             home.swipeRightAppPreference
         ).filterTo(mutableSetOf()) {
             it.isNotBlank() && it != Constants.SCREEN_TIME_DETAILS_TARGET
@@ -140,6 +141,9 @@ class CustomisationViewModel @Inject constructor(
     }
 
     fun onThemeModeChanged(mode: ThemeMode) = save(Prefs.themeMode, mode)
+    fun onCustomColorsChanged(colors: CustomColors) = save(Prefs.customColors, colors)
+    fun onScreenMarginChanged(margin: Int) = save(Prefs.screenMargin, margin)
+    fun onToggleStopwatch() = save(Prefs.showStopwatch, !_state.value.showStopwatch)
     fun onFontPreferenceChanged(font: String) = save(Prefs.fontPreference, font)
 
     fun refreshIconPacks() {
@@ -242,8 +246,6 @@ class CustomisationViewModel @Inject constructor(
 
     fun onToggleNotificationDot() = save(Prefs.notificationDot, !_state.value.notificationDot)
     fun onNotificationPermissionNotGrantedOnStarted() = save(Prefs.notificationDot, false)
-    fun onDoubleTapToLockChanged(enabled: Boolean) = save(Prefs.doubleTapToLock, enabled)
-    fun onSwipeLeftAppChanged(appData: String) = save(Prefs.swipeLeftApp, appData)
     fun onSwipeRightAppChanged(appData: String) = save(Prefs.swipeRightApp, appData)
     fun onToggleFastScroller() = save(Prefs.enableFastScroller, !_state.value.enableFastScroller)
     fun onFastScrollerAlignmentChanged(alignment: FastScrollerAlignment) =

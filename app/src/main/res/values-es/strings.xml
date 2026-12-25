@@ -36,20 +36,10 @@
     <string name="uninstall">Desinstalar</string>
     <string name="show_keyboard">Mostrar teclado</string>
     <string name="show_keyboard_when_the_drawer_is_opened">Mostrar el teclado al abrir el cajón</string>
-    <string name="double_tap_to_lock">Doble toque para bloquear</string>
-    <string name="on_home_screen_double_tap_on_empty_space_to_lock">En la pantalla de inicio, toca dos veces un espacio vacío para bloquear la pantalla</string>
     <string name="sample_app">App de ejemplo</string>
     <string name="show_home_clock">Mostrar reloj en inicio</string>
-    <string name="enable_device_admin_first">¡Activa primero el administrador del dispositivo!</string>
-    <string name="you_need_to_enable_admin_access_to_lock_the_screen">Debes activar el acceso de administrador para bloquear la pantalla</string>
-    <string name="accessibility_service_description">Se necesita permiso de accesibilidad para apagar la pantalla con un doble toque</string>
-    <string name="enable_accessibility_permission_for_minimo">Activa el permiso de accesibilidad para ebb</string>
-    <string name="admin_enabled">Administrador activado</string>
-    <string name="admin_disabled">Administrador desactivado</string>
     <string name="dismiss">Cerrar</string>
 
-    <string name="enable_accessibility_dialog_title">Activar accesibilidad</string>
-    <string name="enable_accessibility_dialog_message">El permiso de accesibilidad es necesario para apagar la pantalla con un doble toque.\nNo se recopilan datos durante el proceso.\n\nPara conceder el permiso, activa la accesibilidad para %s en los ajustes.</string>
     <string name="open_settings">Abrir ajustes</string>
     <string name="show_battery_level">Mostrar nivel de batería</string>
     <string name="favourites_only">Solo favoritos</string>
@@ -80,7 +70,6 @@
     <string name="default_app">Predeterminada</string>
     <string name="choose">Elegir</string>
     <string name="screen_time_app">App de tiempo de uso</string>
-    <string name="home_swipe_left_app">App al deslizar a la izquierda en inicio</string>
     <string name="home_swipe_right_app">App al deslizar a la derecha en inicio</string>
     <string name="none">Ninguna</string>
     <string name="font">Fuente</string>

@@ -46,7 +46,6 @@ data class HomeScreenState(
     val drawerTextSize: Int = Constants.DEFAULT_HOME_TEXT_SIZE,
     val autoOpenKeyboardAllApps: Boolean = false,
     val homeClockMode: HomeClockMode = HomeClockMode.Full,
-    val doubleTapToLock: Boolean = false,
     val timeFormat: HomeTimeFormat = HomeTimeFormat.TwelveHour,
     val showBatteryLevel: Boolean = false,
     val showHiddenAppsInSearch: Boolean = true,
@@ -69,6 +68,7 @@ data class HomeScreenState(
     val hideAppDrawerSearch: Boolean = false,
     val hideSettingsIcon: Boolean = false,
     val showScreenTimeWidget: Boolean = false,
+    val showStopwatch: Boolean = false,
     // Today's screen time; null until counted.
     val screenTimeMinutes: Long? = null,
     val enableWallpaper: Boolean = false,
@@ -78,7 +78,6 @@ data class HomeScreenState(
     val batteryAppPreference: String = "",
     val calendarAppPreference: String = "",
     val screenTimeAppPreference: String = "",
-    val swipeLeftAppPreference: String = "",
     val swipeRightAppPreference: String = "",
     val minimoSettingsPosition: MinimoSettingsPosition = MinimoSettingsPosition.Auto,
     val enableFastScroller: Boolean = false,

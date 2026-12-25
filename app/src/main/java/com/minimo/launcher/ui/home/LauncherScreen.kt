@@ -8,7 +8,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
@@ -20,6 +26,9 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.minimo.launcher.ui.components.LocalBottomSheetsEnabled
+import dev.ebb.calendar.CalendarViewModel
+import dev.ebb.calendar.ui.CalendarPage
+import dev.ebb.calendar.ui.calendarBackground
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 
@@ -35,6 +44,8 @@ private const val SLIDE_FRACTION = 1f / 8f
 @Composable
 fun LauncherScreen(
     drawerState: LauncherDrawerState,
+    calendarState: LauncherDrawerState,
+    calendarViewModel: CalendarViewModel,
     viewModel: HomeViewModel,
     enableWallpaper: Boolean,
     statusBarVisible: Boolean,
@@ -42,14 +53,17 @@ fun LauncherScreen(
     homeBackground: Color,
     drawerBackground: Color,
     onSettingsClick: () -> Unit,
+    onCalendarSettingsClick: () -> Unit,
     onScreenTimeDetailsClick: () -> Unit
 ) {
     val showsDrawer = drawerState.showsDrawer
+    val showsCalendar = calendarState.showsDrawer
 
     // A drag whose fling never arrives (the launcher went to the background mid-swipe) must not
     // leave the drawer half open, so settle it to the nearer state.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (drawerState.isDragging) drawerState.release(0f)
+        if (calendarState.isDragging) calendarState.release(0f)
     }
 
     // Back on Home does nothing; a launcher has nowhere to go back to.
@@ -67,71 +81,112 @@ fun LauncherScreen(
         }
     }
 
+    // Built just after Home is first drawn: building it when a swipe starts would drop frames.
+    var calendarBuilt by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        repeat(3) { withFrameNanos {} }
+        calendarBuilt = true
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .observeLauncherTouches(drawerState)
-            .drawBehind {
-                drawRect(
-                    crossFade(
-                        homeBackground,
-                        drawerBackground,
-                        drawerState.progress.coerceIn(0f, 1f)
-                    )
-                )
-            }
+            .observeLauncherTouches(calendarState)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                // The layer in front is on top, so only it receives touches.
-                .zIndex(if (showsDrawer) 0f else 1f)
-                .hiddenLayer(showsDrawer)
                 .graphicsLayer {
-                    val progress = drawerState.progress
-                    alpha = 1f - (progress / FADE_SPLIT).coerceIn(0f, 1f)
-                    translationY = -progress * size.height * SLIDE_FRACTION
+                    translationX = -calendarState.progress.coerceIn(0f, 1f) * size.width
+                }
+                .hiddenLayer(showsCalendar)
+                .observeLauncherTouches(drawerState)
+                .drawBehind {
+                    drawRect(
+                        crossFade(
+                            homeBackground,
+                            drawerBackground,
+                            drawerState.progress.coerceIn(0f, 1f)
+                        )
+                    )
                 }
         ) {
-            // A menu left open on the layer going to the back closes, as if its screen was left.
-            CompositionLocalProvider(LocalBottomSheetsEnabled provides !showsDrawer) {
-                HomeScreen(
-                    viewModel = viewModel,
-                    drawerState = drawerState,
-                    active = !showsDrawer,
-                    enableWallpaper = enableWallpaper,
-                    statusBarVisible = statusBarVisible,
-                    navigationBarVisible = navigationBarVisible,
-                    onSettingsClick = onSettingsClick,
-                    onScreenTimeDetailsClick = onScreenTimeDetailsClick
-                )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    // The layer in front is on top, so only it receives touches.
+                    .zIndex(if (showsDrawer) 0f else 1f)
+                    .hiddenLayer(showsDrawer)
+                    .graphicsLayer {
+                        val progress = drawerState.progress
+                        alpha = 1f - (progress / FADE_SPLIT).coerceIn(0f, 1f)
+                        translationY = -progress * size.height * SLIDE_FRACTION
+                    }
+            ) {
+                // A menu left open on the layer going to the back closes, as if its screen was left.
+                CompositionLocalProvider(LocalBottomSheetsEnabled provides (!showsDrawer && !showsCalendar)) {
+                    HomeScreen(
+                        viewModel = viewModel,
+                        drawerState = drawerState,
+                        calendarState = calendarState,
+                        active = !showsDrawer && !showsCalendar,
+                        enableWallpaper = enableWallpaper,
+                        statusBarVisible = statusBarVisible,
+                        navigationBarVisible = navigationBarVisible,
+                        onSettingsClick = onSettingsClick,
+                        onScreenTimeDetailsClick = onScreenTimeDetailsClick
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(if (showsDrawer) 1f else 0f)
+                    .hiddenLayer(!showsDrawer)
+                    .graphicsLayer {
+                        val progress = drawerState.progress
+                        alpha = ((progress - FADE_SPLIT) / (1f - FADE_SPLIT)).coerceIn(0f, 1f)
+                        translationY = (1f - progress) * size.height * SLIDE_FRACTION
+                    }
+            ) {
+                // Rebuilt each time the drawer finishes closing, so the next open starts fresh (search,
+                // scroll, keyboard, app menus), as a newly opened screen would.
+                key(drawerState.session) {
+                    CompositionLocalProvider(LocalBottomSheetsEnabled provides showsDrawer) {
+                        AppDrawerScreen(
+                            viewModel = viewModel,
+                            drawerState = drawerState,
+                            active = showsDrawer,
+                            statusBarVisible = statusBarVisible,
+                            navigationBarVisible = navigationBarVisible,
+                            onSettingsClick = onSettingsClick
+                        )
+                    }
+                }
             }
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(if (showsDrawer) 1f else 0f)
-                .hiddenLayer(!showsDrawer)
-                .graphicsLayer {
-                    val progress = drawerState.progress
-                    alpha = ((progress - FADE_SPLIT) / (1f - FADE_SPLIT)).coerceIn(0f, 1f)
-                    translationY = (1f - progress) * size.height * SLIDE_FRACTION
-                }
-        ) {
-            // Rebuilt each time the drawer finishes closing, so the next open starts fresh (search,
-            // scroll, keyboard, app menus), as a newly opened screen would.
-            key(drawerState.session) {
-                CompositionLocalProvider(LocalBottomSheetsEnabled provides showsDrawer) {
-                    AppDrawerScreen(
-                        viewModel = viewModel,
-                        drawerState = drawerState,
-                        active = showsDrawer,
-                        statusBarVisible = statusBarVisible,
-                        navigationBarVisible = navigationBarVisible,
-                        onSettingsClick = onSettingsClick
-                    )
-                }
+        if (calendarBuilt) {
+            val settings = calendarViewModel.settings
+            val background = calendarBackground(settings.showWallpaper, settings.dim)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        translationX =
+                            (1f - calendarState.progress.coerceIn(0f, 1f)) * size.width
+                    }
+                    .hiddenLayer(!showsCalendar)
+                    .drawBehind { drawRect(background) }
+                    .calendarSideSwipes(calendarState)
+            ) {
+                CalendarPage(
+                    viewModel = calendarViewModel,
+                    active = showsCalendar,
+                    onClose = calendarState::close,
+                    onSettingsClick = onCalendarSettingsClick
+                )
             }
         }
     }

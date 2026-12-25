@@ -13,7 +13,10 @@ ebb is a fork of [Minimo](https://github.com/VaibhavLakhera/minimo-launcher) 1.3
 
 - No launch delay. Apps open straight away, and the drawer's keyboard opens without a wait.
 - No supporter page, reviews, community links or "What's New" pop-up, and no Google billing code.
-- No weather, and so no internet or location permission: ebb can't go online.
+- No weather and no location permission. The internet is only used to sync the calendar, after signing in.
+- Apps on Home open by sliding them to the right. A double tap anywhere on Home opens the search.
+- A swipe to the left opens a full-screen calendar that looks and works like Glance, and syncs with it (**Sync with Glance**). Its code is in `dev.ebb.calendar`.
+- A stopwatch for the top of Home, a theme with your own colors, and a margin around every screen.
 - Far fewer settings. The rest stay at Minimo's defaults, listed in `Prefs` in `PreferenceHelper.kt`. Text size, wallpaper and app icons are each one setting for both the home screen and the drawer.
 - Its own name, icon and app ID (`dev.ebb.android`), so it installs next to Minimo.
 
@@ -22,6 +25,8 @@ ebb is a fork of [Minimo](https://github.com/VaibhavLakhera/minimo-launcher) 1.3
 ```sh
 ./gradlew assembleDebug
 ```
+
+Calendar sync needs `app/google-services.json` from the Firebase project (not in git): `firebase apps:sdkconfig ANDROID <app id> --out app/google-services.json`. Without it the calendar stays on the phone. `CalendarSyncTest` says how to run the sync test against the Firebase emulators.
 
 `./release.sh "What changed"` builds the signed APK and publishes it as a GitHub release. It needs the signing key in `keystore/`, which is not in git.
 
