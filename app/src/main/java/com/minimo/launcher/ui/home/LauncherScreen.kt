@@ -42,7 +42,6 @@ fun LauncherScreen(
     homeBackground: Color,
     drawerBackground: Color,
     onSettingsClick: () -> Unit,
-    onSupporterClick: () -> Unit,
     onWeatherSettingsClick: () -> Unit,
     onScreenTimeDetailsClick: () -> Unit
 ) {
@@ -105,7 +104,6 @@ fun LauncherScreen(
                     statusBarVisible = statusBarVisible,
                     navigationBarVisible = navigationBarVisible,
                     onSettingsClick = onSettingsClick,
-                    onSupporterClick = onSupporterClick,
                     onWeatherSettingsClick = onWeatherSettingsClick,
                     onScreenTimeDetailsClick = onScreenTimeDetailsClick
                 )

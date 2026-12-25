@@ -46,7 +46,7 @@ class OpenMeteoClient @Inject constructor() {
     companion object {
         private const val BASE_URL = "https://api.open-meteo.com/v1/forecast"
         private const val TIMEOUT_MILLIS = 10_000
-        private val USER_AGENT = "MinimoLauncher/${BuildConfig.VERSION_NAME}"
+        private val USER_AGENT = "ebb/${BuildConfig.VERSION_NAME}"
 
         // Nine variables: Open-Meteo counts a request of up to ten as a single call.
         private const val CURRENT =

@@ -32,7 +32,6 @@ fun AppListBottomSheetDialog(
     onAppInfoClick: () -> Unit,
     onUninstallClick: () -> Unit,
     onDeleteShortcutClick: () -> Unit,
-    onLaunchDelayClick: () -> Unit,
 ) {
     AppBottomSheetDialog(
         appName = appName,
@@ -73,10 +72,6 @@ fun AppListBottomSheetDialog(
             AppBottomSheetText(
                 text = if (isHidden) stringResource(R.string.unhide_app) else stringResource(R.string.hide_app),
                 onClick = onToggleHideClick
-            )
-            AppBottomSheetText(
-                text = stringResource(R.string.launch_delay),
-                onClick = onLaunchDelayClick
             )
             if (isShortcut) {
                 AppBottomSheetText(

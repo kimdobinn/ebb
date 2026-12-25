@@ -1,25 +1,27 @@
 # ebb
 
-A personal Android launcher that makes the phone less addictive. The name is always lowercase.
+A quiet, text-first Android launcher for using the phone less. The name is always lowercase.
 
-ebb is a fork of [Minimo](https://github.com/VaibhavLakhera/minimo-launcher) 1.39.0 by Vaibhav Lakhera, under the MIT licence (see `LICENSE`). Minimo's code and history are in this repo unchanged so far.
+ebb is a fork of [Minimo](https://github.com/VaibhavLakhera/minimo-launcher) 1.39.0 by Vaibhav Lakhera, under the MIT licence (see `LICENSE`).
 
-Status: forked. What to change is still being chosen.
+## Install
+
+1. In [Obtainium](https://github.com/ImranR98/Obtainium), add `https://github.com/kimdobinn/ebb`.
+2. Install, open ebb and set it as the default launcher. Later updates come through Obtainium.
+
+## What differs from Minimo
+
+- No launch delay. Apps open straight away, and the drawer's keyboard opens without a wait.
+- No supporter page, reviews, community links or "What's New" pop-up, and no Google billing code.
+- Far fewer settings. The rest stay at Minimo's defaults, listed in `Prefs` in `PreferenceHelper.kt`. Text size, wallpaper and app icons are each one setting for both the home screen and the drawer.
+- Its own name, icon and app ID (`dev.ebb.android`), so it installs next to Minimo.
 
 ## Build
 
 ```sh
-./gradlew assembleFossDebug
+./gradlew assembleDebug
 ```
 
-Use the `foss` flavour. `playStore` adds Google billing and reviews, which ebb doesn't need.
+`./release.sh "What changed"` builds the signed APK and publishes it as a GitHub release. It needs the signing key in `keystore/`, which is not in git.
 
-To bring in newer Minimo versions: `git fetch --no-tags upstream master && git merge upstream/master`.
-
-## Ideas, not decided
-
-- **Pause:** for marked apps, a few seconds, today's time in that app and a large "Not now". Then pick 5, 10 or 15 minutes. Also when opened from recent apps.
-- **Notifications:** calls and chosen people come through. The rest wait in one quiet list.
-- **Grayscale:** the screen goes grey in marked apps only.
-
-Research with screenshots, pros, cons and sources: `docs/launcher-research.html`.
+To bring in a newer Minimo: `git fetch --no-tags upstream master && git merge upstream/master`. The code keeps Minimo's `com.minimo.launcher` package so that this stays easy.

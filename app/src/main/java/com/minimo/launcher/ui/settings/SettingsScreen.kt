@@ -31,7 +31,6 @@ fun SettingsScreen(
     showPrivateSpace: Boolean,
     onPrivateSpaceClick: () -> Unit,
     onCustomisationClick: () -> Unit,
-    onSupporterClick: () -> Unit,
     onAboutAppClick: () -> Unit
 ) {
     val context = LocalContext.current
@@ -85,11 +84,6 @@ fun SettingsScreen(
                 name = stringResource(R.string.about_app),
                 onClick = onAboutAppClick
             )
-            SettingsItem(
-                name = stringResource(R.string.become_a_supporter),
-                onClick = onSupporterClick
-            )
-
         }
     }
 }

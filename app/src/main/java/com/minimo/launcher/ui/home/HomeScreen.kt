@@ -43,12 +43,9 @@ import com.minimo.launcher.R
 import com.minimo.launcher.ui.components.RenameDialog
 import com.minimo.launcher.ui.components.rememberCurrentDateTime
 import com.minimo.launcher.ui.entities.AppInfo
-import com.minimo.launcher.ui.home.components.AppLaunchConfirmationDialog
 import com.minimo.launcher.ui.home.components.FolderDialogs
 import com.minimo.launcher.ui.home.components.HomeBody
-import com.minimo.launcher.ui.home.components.LaunchDelayDialog
 import com.minimo.launcher.ui.home.components.WeatherDetailSheet
-import com.minimo.launcher.ui.home.components.WhatsNewDialog
 import com.minimo.launcher.utils.lockScreen
 import com.minimo.launcher.utils.showNotificationDrawer
 
@@ -62,7 +59,6 @@ fun HomeScreen(
     statusBarVisible: Boolean,
     navigationBarVisible: Boolean,
     onSettingsClick: () -> Unit,
-    onSupporterClick: () -> Unit,
     onWeatherSettingsClick: () -> Unit,
     onScreenTimeDetailsClick: () -> Unit
 ) {
@@ -203,23 +199,6 @@ fun HomeScreen(
         )
     }
 
-    state.launchDelayDialog?.let { app ->
-        LaunchDelayDialog(
-            app = app,
-            onSave = viewModel::onUpdateLaunchDelay,
-            onDismiss = viewModel::onDismissLaunchDelayDialog
-        )
-    }
-
-    state.launchConfirmDialog?.let { pendingLaunch ->
-        AppLaunchConfirmationDialog(
-            app = pendingLaunch.app,
-            deadlineElapsedRealtimeMillis = pendingLaunch.deadlineElapsedRealtimeMillis,
-            onLaunch = viewModel::onConfirmAppLaunch,
-            onDismiss = viewModel::onDismissAppLaunch
-        )
-    }
-
     if (showWeatherSheet && state.showWeatherWidget) {
         WeatherDetailSheet(
             weatherState = viewModel.weatherState,
@@ -243,17 +222,6 @@ fun HomeScreen(
                 viewModel.onConfirmDeleteShortcut(shortcut)
             },
             onDismiss = { shortcutToDelete = null }
-        )
-    }
-
-    state.whatsNewDescription?.let { description ->
-        WhatsNewDialog(
-            description = description,
-            onSupporterClick = {
-                viewModel.onDismissWhatsNew()
-                onSupporterClick()
-            },
-            onDismiss = viewModel::onDismissWhatsNew
         )
     }
 }

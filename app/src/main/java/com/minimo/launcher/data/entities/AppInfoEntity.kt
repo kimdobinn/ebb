@@ -52,6 +52,7 @@ data class AppInfoEntity(
     @ColumnInfo(name = "order_index", defaultValue = "0")
     val orderIndex: Int,
 
+    // Unused: ebb has no launch delay. Kept so the database stays the same as Minimo's.
     @ColumnInfo(name = "launch_delay_seconds", defaultValue = "0")
     val launchDelaySeconds: Int = 0,
 

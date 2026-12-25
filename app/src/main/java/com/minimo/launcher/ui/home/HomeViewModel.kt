@@ -12,7 +12,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.minimo.launcher.BuildConfig
 import com.minimo.launcher.R
 import com.minimo.launcher.data.AppInfoDao
 import com.minimo.launcher.data.CustomFonts
@@ -143,13 +142,6 @@ class HomeViewModel @Inject constructor(
                 if (_state.value.showScreenTimeWidget && screenTime.isToday()) {
                     showScreenTime(screenTime)
                 }
-            }
-        }
-
-        viewModelScope.launch {
-            val description = applicationContext.getString(R.string.whats_new_description)
-            if (preferenceHelper.claimWhatsNew(BuildConfig.VERSION_CODE, description)) {
-                _state.update { it.copy(whatsNewDescription = description) }
             }
         }
 
@@ -359,7 +351,6 @@ class HomeViewModel @Inject constructor(
                             screenTimeAppPreference = prefs.screenTimeAppPreference,
                             swipeLeftAppPreference = prefs.swipeLeftAppPreference,
                             swipeRightAppPreference = prefs.swipeRightAppPreference,
-                            keyboardOpenDelay = prefs.keyboardOpenDelay,
                             enableFastScroller = prefs.enableFastScroller,
                             fastScrollerAlignment = prefs.fastScrollerAlignment,
                             compactAppTouchArea = prefs.compactAppTouchArea,
@@ -649,48 +640,6 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun onLaunchDelayClick(app: AppInfo) {
-        _state.update {
-            it.copy(launchDelayDialog = app)
-        }
-    }
-
-    fun onUpdateLaunchDelay(delaySeconds: Int) {
-        val app = _state.value.launchDelayDialog ?: return
-        onDismissLaunchDelayDialog()
-        viewModelScope.launch {
-            appInfoDao.updateLaunchDelay(
-                itemType = app.itemType,
-                targetId = app.targetId,
-                packageName = app.packageName,
-                userHandle = app.userHandle,
-                delaySeconds = delaySeconds
-            )
-        }
-    }
-
-    fun onDismissLaunchDelayDialog() {
-        _state.update {
-            it.copy(launchDelayDialog = null)
-        }
-    }
-
-    fun onAppLaunchRequest(app: AppInfo) {
-        if (app.launchDelaySeconds > 0) {
-            _state.update {
-                it.copy(
-                    launchConfirmDialog = PendingAppLaunch(
-                        app = app,
-                        deadlineElapsedRealtimeMillis = SystemClock.elapsedRealtime() +
-                                app.launchDelaySeconds.toLong() * 1_000L
-                    )
-                )
-            }
-        } else {
-            launchApp(app)
-        }
-    }
-
     /** A left or right swipe on Home launches the app chosen for it. */
     fun onHorizontalSwipe(toRight: Boolean) {
         val state = _state.value
@@ -703,23 +652,11 @@ class HomeViewModel @Inject constructor(
         val target = preference.toAppPreferenceTarget() ?: return false
         val app = _state.value.allApps.find(target::matches) ?: return false
 
-        onAppLaunchRequest(app)
+        launchApp(app)
         return true
     }
 
-    fun onConfirmAppLaunch() {
-        val app = _state.value.launchConfirmDialog?.app ?: return
-        onDismissAppLaunch()
-        launchApp(app)
-    }
-
-    fun onDismissAppLaunch() {
-        _state.update {
-            it.copy(launchConfirmDialog = null)
-        }
-    }
-
-    private fun launchApp(app: AppInfo) {
+    fun launchApp(app: AppInfo) {
         // Returning from the app should show the launcher with its folders closed.
         collapseAllFolders()
         _appLaunchEvent.tryEmit(Unit)
@@ -783,7 +720,7 @@ class HomeViewModel @Inject constructor(
         }
         val results = state.filteredAllApps
         if (state.autoOpenApp && searchText.isNotEmpty() && results.size == 1) {
-            onAppLaunchRequest(results[0])
+            launchApp(results[0])
         }
     }
 
@@ -792,7 +729,7 @@ class HomeViewModel @Inject constructor(
         val searchText = searchState.text.toString().trim()
         if (searchText.isEmpty()) return
 
-        _state.value.searchResults(searchText).firstOrNull()?.let(::onAppLaunchRequest)
+        _state.value.searchResults(searchText).firstOrNull()?.let(::launchApp)
     }
 
     /**
@@ -860,10 +797,6 @@ class HomeViewModel @Inject constructor(
         _state.update {
             it.copy(screenTimeMinutes = TimeUnit.MILLISECONDS.toMinutes(kept.millis))
         }
-    }
-
-    fun onDismissWhatsNew() {
-        _state.update { it.copy(whatsNewDescription = null) }
     }
 }
 

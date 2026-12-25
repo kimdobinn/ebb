@@ -20,7 +20,6 @@ data class AppInfo(
     val profileType: ProfileType,
     val showNotificationDot: Boolean,
     val orderIndex: Int,
-    val launchDelaySeconds: Int = 0,
     val folderId: String? = null,
 ) {
     val name: String

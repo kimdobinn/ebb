@@ -61,7 +61,6 @@ fun AppNameItem(
     onRenameClick: () -> Unit,
     onToggleHideClick: () -> Unit,
     onAppInfoClick: () -> Unit,
-    onLaunchDelayClick: () -> Unit,
     onLongClick: () -> Unit = { },
     // Checked only when the menu opens, so list rows never query the package manager.
     canUninstall: () -> Boolean = { true },
@@ -245,10 +244,6 @@ fun AppNameItem(
             onDeleteShortcutClick = {
                 appBottomSheetVisible = false
                 onDeleteShortcutClick()
-            },
-            onLaunchDelayClick = {
-                appBottomSheetVisible = false
-                onLaunchDelayClick()
             }
         )
     }

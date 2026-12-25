@@ -23,37 +23,27 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,18 +54,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.settings.app_picker.AppPickerDialog
-import com.minimo.launcher.ui.settings.customisation.components.AppSizeSlider
-import com.minimo.launcher.ui.settings.customisation.components.DateFormatDropdown
-import com.minimo.launcher.ui.settings.customisation.components.DimPercentageSlider
 import com.minimo.launcher.ui.settings.customisation.components.EnableAccessibilityDialog
 import com.minimo.launcher.ui.settings.customisation.components.EnableAppUsageDialog
 import com.minimo.launcher.ui.settings.customisation.components.EnableNotificationsDialog
-import com.minimo.launcher.ui.settings.customisation.components.EnableSetWallpaperToThemeColorDialog
 import com.minimo.launcher.ui.settings.customisation.components.FontDropdown
-import com.minimo.launcher.ui.settings.customisation.components.HomeTextSizeSlider
 import com.minimo.launcher.ui.settings.customisation.components.IconPackDropdown
-import com.minimo.launcher.ui.settings.customisation.components.IgnoreSpecialCharacters
-import com.minimo.launcher.ui.settings.customisation.components.SearchBarBorderSlider
 import com.minimo.launcher.ui.settings.customisation.components.SettingsDropdownRow
 import com.minimo.launcher.ui.settings.customisation.components.SettingsItem
 import com.minimo.launcher.ui.settings.customisation.components.ThemeDropdown
@@ -83,20 +66,9 @@ import com.minimo.launcher.ui.settings.customisation.components.TimeFormatDropdo
 import com.minimo.launcher.ui.settings.customisation.components.ToggleItem
 import com.minimo.launcher.ui.theme.Dimens
 import com.minimo.launcher.ui.theme.ThemeMode
-import com.minimo.launcher.utils.AndroidUtils
-import com.minimo.launcher.utils.AppIconAlignment
 import com.minimo.launcher.utils.Constants
-import com.minimo.launcher.utils.Constants.KEYBOARD_OPEN_DELAY_RANGE
 import com.minimo.launcher.utils.FastScrollerAlignment
-import com.minimo.launcher.utils.HomeAppsAlignmentHorizontal
-import com.minimo.launcher.utils.HomeAppsAlignmentVertical
-import com.minimo.launcher.utils.HomeClockAlignment
-import com.minimo.launcher.utils.HomeClockMode
-import com.minimo.launcher.utils.MinimoSettingsPosition
-import com.minimo.launcher.utils.ScreenOrientation
-import com.minimo.launcher.utils.SearchMode
 import com.minimo.launcher.utils.StringUtils
-import com.minimo.launcher.utils.defaultHomeDateTextSize
 import com.minimo.launcher.utils.hasLockScreenPermission
 import com.minimo.launcher.utils.isAppUsagePermissionGranted
 import com.minimo.launcher.utils.isNotificationPermissionGranted
@@ -104,8 +76,9 @@ import com.minimo.launcher.utils.openNotificationSettings
 import com.minimo.launcher.utils.openUsageAccessSettings
 import com.minimo.launcher.utils.removeLockScreenPermission
 import com.minimo.launcher.utils.requestLockScreenPermission
-import kotlinx.coroutines.android.awaitFrame
+import kotlin.math.roundToInt
 
+/** Settings not offered here keep the defaults in [com.minimo.launcher.data.Prefs]. */
 @Composable
 fun CustomisationScreen(
     viewModel: CustomisationViewModel,
@@ -115,13 +88,11 @@ fun CustomisationScreen(
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    var importingTimeFont by rememberSaveable { mutableStateOf(false) }
     val fontPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) viewModel.importFont(uri, importingTimeFont)
+            if (uri != null) viewModel.importFont(uri)
         }
-    val openFontPicker: (Boolean) -> Unit = { forTime ->
-        importingTimeFont = forTime
+    val openFontPicker: () -> Unit = {
         try {
             // Providers often report TTF files as generic binary data; validate after selection.
             fontPicker.launch(arrayOf("*/*"))
@@ -142,18 +113,9 @@ fun CustomisationScreen(
     }
     var showEnableNotificationPermissionDialog by remember { mutableStateOf(false) }
     var showEnableAppUsagePermissionDialog by remember { mutableStateOf(false) }
-    var showSetWallpaperToThemeColorDialog by remember { mutableStateOf(false) }
-
-    var showClockAppPicker by remember { mutableStateOf(false) }
-    var showBatteryAppPicker by remember { mutableStateOf(false) }
-    var showCalendarAppPicker by remember { mutableStateOf(false) }
     var showScreenTimeAppPicker by remember { mutableStateOf(false) }
-
     var showSwipeLeftAppPicker by remember { mutableStateOf(false) }
     var showSwipeRightAppPicker by remember { mutableStateOf(false) }
-
-    var showKeyboardOpenDelayDialog by remember { mutableStateOf(false) }
-    var keyboardOpenDelayInput by remember { mutableStateOf(state.keyboardOpenDelay.toString()) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -216,211 +178,58 @@ fun CustomisationScreen(
                 .fillMaxSize()
                 .padding(paddingValues),
         ) {
-            SettingsDropdownRow(
-                title = stringResource(R.string.orientation),
-                selectedOption = state.screenOrientation,
-                options = ScreenOrientation.entries,
-                onOptionSelected = viewModel::onScreenOrientationChanged,
-                optionLabel = { StringUtils.screenOrientationText(context, it) }
-            )
-
-            IconPackDropdown(
-                selectedPackage = state.iconPack,
-                packs = state.iconPacks,
-                loading = state.loadingIconPacks,
-                onPackSelected = viewModel::onIconPackChanged
-            )
-
-            FontDropdown(
-                selectedFont = state.fontPreference,
-                onFontSelected = viewModel::onFontPreferenceChanged,
-                customFonts = state.customFonts,
-                importingFont = state.importingFont,
-                onAddFont = { openFontPicker(false) },
-                onDeleteFont = viewModel::deleteFont
-            )
-
             ThemeDropdown(
                 selectedTheme = state.themeMode ?: ThemeMode.System,
                 blackTheme = state.blackTheme,
-                useDynamicTheme = state.dynamicTheme,
+                useDynamicTheme = false,
                 onOptionSelected = viewModel::onThemeModeChanged
             )
 
             if (state.themeMode?.isCustom != true) {
-                Spacer(modifier = Modifier.height(8.dp))
-
                 ToggleItem(
                     title = stringResource(R.string.black_theme),
                     subtitle = stringResource(R.string.applied_only_when_the_app_theme_is_in_dark_mode),
                     isChecked = state.blackTheme,
                     onToggleClick = viewModel::onToggleBlackTheme
                 )
-
-                if (AndroidUtils.isDynamicThemeSupported()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    ToggleItem(
-                        title = stringResource(R.string.dynamic_colours),
-                        subtitle = stringResource(R.string.adapt_theme_colours_based_on_system_settings),
-                        isChecked = state.dynamicTheme,
-                        onToggleClick = viewModel::onToggleDynamicTheme
-                    )
-                }
             }
 
-            ToggleItem(
-                title = stringResource(R.string.enable_wallpaper),
-                isChecked = state.enableWallpaper,
-                onToggleClick = viewModel::onToggleEnableWallpaper
+            FontDropdown(
+                selectedFont = state.fontPreference,
+                onFontSelected = viewModel::onFontPreferenceChanged,
+                customFonts = state.customFonts,
+                importingFont = state.importingFont,
+                onAddFont = { openFontPicker() },
+                onDeleteFont = viewModel::deleteFont
+            )
+
+            TextSizeSlider(
+                textSize = state.textSize,
+                onTextSizeChanged = viewModel::onTextSizeChanged
             )
 
             ToggleItem(
-                title = stringResource(R.string.enable_wallpaper_on_drawer),
-                isChecked = state.enableWallpaperOnDrawer,
-                onToggleClick = viewModel::onToggleEnableWallpaperOnDrawer
+                title = stringResource(R.string.wallpaper),
+                isChecked = state.showWallpaper,
+                onToggleClick = viewModel::onToggleWallpaper
             )
 
-            if (state.enableWallpaper || state.enableWallpaperOnDrawer) {
-                ToggleItem(
-                    title = stringResource(R.string.light_text_on_wallpaper),
-                    isChecked = state.lightTextOnWallpaper,
-                    onToggleClick = viewModel::onToggleLightTextOnWallpaper
-                )
-
-                ToggleItem(
-                    title = stringResource(R.string.dim_wallpaper),
-                    isChecked = state.dimWallpaper,
-                    onToggleClick = viewModel::onToggleDimWallpaper
-                )
-
-                if (state.dimWallpaper) {
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    DimPercentageSlider(
-                        dimPercentage = state.dimWallpaperPercentage,
-                        onDimPercentageChanged = viewModel::onDimWallpaperPercentageChanged
-                    )
-                }
-            }
+            Spacer(modifier = Modifier.height(4.dp))
 
             ToggleItem(
-                title = stringResource(R.string.set_wallpaper_to_theme_color),
-                isChecked = state.setWallpaperToThemeColor,
-                onToggleClick = {
-                    if (state.setWallpaperToThemeColor) {
-                        viewModel.onToggleSetWallpaperToThemeColor()
-                    } else {
-                        showSetWallpaperToThemeColorDialog = true
-                    }
-                }
+                title = stringResource(R.string.app_icons),
+                isChecked = state.showAppIcons,
+                onToggleClick = viewModel::onToggleAppIcons
             )
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            ToggleItem(
-                title = stringResource(R.string.app_icon_in_home),
-                isChecked = state.showAppIconInHome,
-                onToggleClick = viewModel::onToggleShowAppIconInHome
-            )
-
-            if (state.showAppIconInHome) {
-                SettingsDropdownRow(
-                    title = stringResource(R.string.home_icon_alignment),
-                    selectedOption = state.homeAppIconAlignment,
-                    options = AppIconAlignment.entries,
-                    onOptionSelected = viewModel::onHomeAppIconAlignmentChanged,
-                    optionLabel = { StringUtils.appIconAlignmentText(context, it) }
+            if (state.showAppIcons) {
+                IconPackDropdown(
+                    selectedPackage = state.iconPack,
+                    packs = state.iconPacks,
+                    loading = state.loadingIconPacks,
+                    onPackSelected = viewModel::onIconPackChanged
                 )
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            AppSizeSlider(
-                sizeTitleRes = R.string.home_app_size,
-                textSize = state.homeTextSize,
-                onTextSizeChanged = viewModel::onHomeTextSizeChanged,
-                spacingTitleRes = R.string.home_app_spacing,
-                verticalPadding = state.homeAppVerticalPadding,
-                onVerticalPaddingChanged = viewModel::onHomeVerticalPaddingChanged,
-                showAppIcon = state.showAppIconInHome,
-                iconSizeTitleRes = R.string.home_app_icon_size,
-                iconSizePercent = state.homeAppIconSizePercent,
-                onIconSizePercentChanged = viewModel::onHomeAppIconSizePercentChanged,
-                appIconAlignment = state.homeAppIconAlignment
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            ToggleItem(
-                title = stringResource(R.string.app_icon_in_drawer),
-                isChecked = state.showAppIconInDrawer,
-                onToggleClick = viewModel::onToggleShowAppIconInDrawer
-            )
-
-            if (state.showAppIconInDrawer) {
-                SettingsDropdownRow(
-                    title = stringResource(R.string.drawer_icon_alignment),
-                    selectedOption = state.drawerAppIconAlignment,
-                    options = AppIconAlignment.entries,
-                    onOptionSelected = viewModel::onDrawerAppIconAlignmentChanged,
-                    optionLabel = { StringUtils.appIconAlignmentText(context, it) }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            AppSizeSlider(
-                sizeTitleRes = R.string.drawer_app_size,
-                textSize = state.drawerTextSize,
-                onTextSizeChanged = viewModel::onDrawerTextSizeChanged,
-                spacingTitleRes = R.string.drawer_app_spacing,
-                verticalPadding = state.drawerAppVerticalPadding,
-                onVerticalPaddingChanged = viewModel::onDrawerVerticalPaddingChanged,
-                showAppIcon = state.showAppIconInDrawer,
-                iconSizeTitleRes = R.string.drawer_app_icon_size,
-                iconSizePercent = state.drawerAppIconSizePercent,
-                onIconSizePercentChanged = viewModel::onDrawerAppIconSizePercentChanged,
-                appIconAlignment = state.drawerAppIconAlignment
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            SettingsDropdownRow(
-                title = stringResource(R.string.home_apps_alignment_horizontal),
-                selectedOption = state.homeAppsAlignmentHorizontal,
-                options = HomeAppsAlignmentHorizontal.entries,
-                onOptionSelected = viewModel::onHomeAppsAlignmentHorizontalChanged,
-                optionLabel = { StringUtils.homeAppsAlignmentHorizontalText(context, it) }
-            )
-
-            SettingsDropdownRow(
-                title = stringResource(R.string.home_apps_alignment_vertical),
-                selectedOption = state.homeAppsAlignmentVertical,
-                options = HomeAppsAlignmentVertical.entries,
-                onOptionSelected = viewModel::onHomeAppsAlignmentVerticalChanged,
-                optionLabel = { StringUtils.homeAppsAlignmentVerticalText(context, it) }
-            )
-
-            SettingsDropdownRow(
-                title = stringResource(R.string.drawer_apps_alignment_horizontal),
-                selectedOption = state.drawerAppsAlignmentHorizontal,
-                options = HomeAppsAlignmentHorizontal.entries,
-                onOptionSelected = viewModel::onDrawerAppsAlignmentHorizontalChanged,
-                optionLabel = { StringUtils.homeAppsAlignmentHorizontalText(context, it) }
-            )
-
-            SettingsDropdownRow(
-                title = stringResource(R.string.drawer_apps_alignment_vertical),
-                selectedOption = state.drawerAppsAlignmentVertical,
-                options = HomeAppsAlignmentVertical.entries,
-                onOptionSelected = viewModel::onDrawerAppsAlignmentVerticalChanged,
-                optionLabel = { StringUtils.homeAppsAlignmentVerticalText(context, it) }
-            )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
 
@@ -429,80 +238,11 @@ fun CustomisationScreen(
                 isChecked = state.showHomeClock,
                 onToggleClick = viewModel::onToggleShowHomeClock
             )
-            if (state.showHomeClock || state.showBatteryLevel || state.showScreenTimeWidget) {
-                Spacer(modifier = Modifier.height(4.dp))
-
-                SettingsDropdownRow(
-                    title = stringResource(R.string.clock_alignment),
-                    selectedOption = state.homeClockAlignment,
-                    options = HomeClockAlignment.entries,
-                    onOptionSelected = viewModel::onHomeClockAlignmentChanged,
-                    optionLabel = { StringUtils.homeClockAlignmentText(context, it) }
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-            }
 
             if (state.showHomeClock) {
-                SettingsDropdownRow(
-                    title = stringResource(R.string.clock_mode),
-                    selectedOption = state.homeClockMode,
-                    options = HomeClockMode.entries,
-                    onOptionSelected = viewModel::onHomeClockModeChanged,
-                    optionLabel = { StringUtils.homeClockModeText(context, it) }
-                )
-
-                if (state.homeClockMode != HomeClockMode.DateOnly) {
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    HomeTextSizeSlider(
-                        titleRes = R.string.time_size,
-                        value = state.homeTimeTextSize,
-                        defaultValue = Constants.DEFAULT_HOME_TIME_TEXT_SIZE,
-                        valueRange = Constants.HOME_TIME_TEXT_SIZE_RANGE,
-                        onValueChanged = viewModel::onHomeTimeTextSizeChanged
-                    )
-
-                    FontDropdown(
-                        titleRes = R.string.time_font,
-                        selectedFont = state.homeTimeFont,
-                        onFontSelected = viewModel::onHomeTimeFontChanged,
-                        customFonts = state.customFonts,
-                        importingFont = state.importingFont,
-                        onAddFont = { openFontPicker(true) },
-                        onDeleteFont = viewModel::deleteFont,
-                        onUseAppFont = { viewModel.onHomeTimeFontChanged(null) }
-                    )
-
-                    TimeFormatDropdown(
-                        selectedFormat = state.timeFormat,
-                        onFormatSelected = viewModel::onHomeTimeFormatChanged
-                    )
-                }
-
-                if (state.homeClockMode != HomeClockMode.TimeOnly) {
-                    DateFormatDropdown(
-                        selectedFormat = state.homeDateFormat,
-                        onFormatSelected = viewModel::onHomeDateFormatChanged
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                AppSelectionItem(
-                    title = stringResource(R.string.clock_app),
-                    selectedAppName = state.clockAppName,
-                    onDefaultClick = { viewModel.onClockAppChanged("") },
-                    onChooseClick = { showClockAppPicker = true }
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                AppSelectionItem(
-                    title = stringResource(R.string.calendar_app),
-                    selectedAppName = state.calendarAppName,
-                    onDefaultClick = { viewModel.onCalendarAppChanged("") },
-                    onChooseClick = { showCalendarAppPicker = true }
+                TimeFormatDropdown(
+                    selectedFormat = state.timeFormat,
+                    onFormatSelected = viewModel::onHomeTimeFormatChanged
                 )
             }
 
@@ -514,82 +254,86 @@ fun CustomisationScreen(
                 onToggleClick = viewModel::onToggleShowBatteryLevel
             )
 
-            if (state.showBatteryLevel) {
-                Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
-                AppSelectionItem(
-                    title = stringResource(R.string.battery_app),
-                    selectedAppName = state.batteryAppName,
-                    onDefaultClick = { viewModel.onBatteryAppChanged("") },
-                    onChooseClick = { showBatteryAppPicker = true }
-                )
-            }
-
-            if (state.showBatteryLevel ||
-                (state.showHomeClock && state.homeClockMode != HomeClockMode.TimeOnly)
-            ) {
-                // The slider title has no top padding of its own.
-                Spacer(modifier = Modifier.height(16.dp))
-
-                HomeTextSizeSlider(
-                    titleRes = R.string.date_battery_size,
-                    value = state.homeDateTextSize,
-                    defaultValue = defaultHomeDateTextSize(
-                        state.showHomeClock,
-                        state.homeClockMode
-                    ),
-                    valueRange = Constants.HOME_DATE_TEXT_SIZE_RANGE,
-                    onValueChanged = viewModel::onHomeDateTextSizeChanged
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ToggleItem(
+                    title = stringResource(R.string.show_screen_time),
+                    subtitle = stringResource(R.string.show_screen_time_description),
+                    isChecked = state.showScreenTimeWidget,
+                    onToggleClick = {
+                        if (state.showScreenTimeWidget) {
+                            viewModel.onToggleShowScreenTimeWidget()
+                        } else {
+                            if (context.isAppUsagePermissionGranted()) {
+                                viewModel.onToggleShowScreenTimeWidget()
+                            } else {
+                                showEnableAppUsagePermissionDialog = true
+                            }
+                        }
+                    }
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                if (state.showScreenTimeWidget) {
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    val screenTimeDetailsName = stringResource(R.string.screen_time_details_option)
+                    AppSelectionItem(
+                        title = stringResource(R.string.screen_time_app),
+                        selectedAppName = if (state.screenTimeOpensDetails) {
+                            screenTimeDetailsName
+                        } else {
+                            state.screenTimeAppName
+                        },
+                        onDefaultClick = { viewModel.onScreenTimeAppChanged("") },
+                        onChooseClick = { showScreenTimeAppPicker = true },
+                        extraOption = screenTimeDetailsName,
+                        onExtraOptionClick = viewModel::onScreenTimeDetailsSelected
+                    )
+                }
             }
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            ToggleItem(
-                title = stringResource(R.string.show_status_bar),
-                isChecked = state.showStatusBar,
-                onToggleClick = viewModel::onToggleShowStatusBar
-            )
 
             Spacer(modifier = Modifier.height(4.dp))
 
             ToggleItem(
-                title = stringResource(R.string.show_navigation_bar),
-                isChecked = state.showNavigationBar,
-                onToggleClick = viewModel::onToggleShowNavigationBar
+                title = stringResource(R.string.show_weather),
+                subtitle = stringResource(R.string.show_weather_description),
+                isChecked = state.showWeatherWidget,
+                onToggleClick = {
+                    val turningOn = !state.showWeatherWidget
+                    viewModel.onToggleShowWeatherWidget()
+                    // Without a location there is no weather: open Weather settings to set one.
+                    if (turningOn && !state.weatherHasLocation) onWeatherSettingsClick()
+                }
             )
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            ToggleItem(
-                title = stringResource(R.string.show_keyboard),
-                subtitle = stringResource(R.string.show_keyboard_when_the_drawer_is_opened),
-                isChecked = state.autoOpenKeyboardAllApps,
-                onToggleClick = viewModel::onToggleAutoOpenKeyboardAllApps
-            )
-
-            if (state.autoOpenKeyboardAllApps) {
+            if (state.showWeatherWidget) {
                 Spacer(modifier = Modifier.height(12.dp))
 
-                KeyboardDelayItem(
-                    title = stringResource(R.string.keyboard_open_delay),
-                    delayMs = state.keyboardOpenDelay,
-                    onClick = {
-                        keyboardOpenDelayInput = state.keyboardOpenDelay.toString()
-                        showKeyboardOpenDelayDialog = true
-                    }
+                SettingsItem(
+                    name = stringResource(R.string.weather_settings),
+                    onClick = onWeatherSettingsClick
                 )
             }
 
-            HorizontalDivider(
-                modifier = Modifier.padding(
-                    // The delay row already has 16dp of space inside its touch area.
-                    top = if (state.autoOpenKeyboardAllApps) 8.dp else 16.dp,
-                    bottom = 16.dp
-                )
+            ToggleItem(
+                title = stringResource(R.string.notification_dots),
+                subtitle = stringResource(R.string.display_a_notification_dot_on_the_home_screen_apps),
+                isChecked = state.notificationDot,
+                onToggleClick = {
+                    if (state.notificationDot) {
+                        viewModel.onToggleNotificationDot()
+                    } else {
+                        if (context.isNotificationPermissionGranted()) {
+                            viewModel.onToggleNotificationDot()
+                        } else {
+                            showEnableNotificationPermissionDialog = true
+                        }
+                    }
+                }
             )
+
+            Spacer(modifier = Modifier.height(4.dp))
 
             ToggleItem(
                 title = stringResource(R.string.double_tap_to_lock),
@@ -629,187 +373,6 @@ fun CustomisationScreen(
                 }
             )
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            ToggleItem(
-                title = stringResource(R.string.show_hidden_apps),
-                subtitle = stringResource(R.string.show_hidden_apps_in_the_search_result_of_the_app_drawer),
-                isChecked = state.showHiddenAppsInSearch,
-                onToggleClick = viewModel::onToggleShowHiddenAppsInSearch
-            )
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            ToggleItem(
-                title = stringResource(R.string.auto_open_app),
-                subtitle = stringResource(R.string.automatically_open_the_app_if_it_is_the_only_search_result),
-                isChecked = state.autoOpenApp,
-                onToggleClick = viewModel::onToggleAutoOpenApp
-            )
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            ToggleItem(
-                title = stringResource(R.string.notification_dots),
-                subtitle = stringResource(R.string.display_a_notification_dot_on_the_home_screen_apps),
-                isChecked = state.notificationDot,
-                onToggleClick = {
-                    if (state.notificationDot) {
-                        viewModel.onToggleNotificationDot()
-                    } else {
-                        if (context.isNotificationPermissionGranted()) {
-                            viewModel.onToggleNotificationDot()
-                        } else {
-                            showEnableNotificationPermissionDialog = true
-                        }
-                    }
-                }
-            )
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            IgnoreSpecialCharacters(
-                currentCharacters = state.ignoreSpecialCharacters,
-                onUpdateCharacters = viewModel::onUpdateIgnoreSpecialCharacters
-            )
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            SearchBarBorderSlider(
-                searchBarBorderPercent = state.searchBarBorderPercent,
-                searchBarBackground = state.searchBarBackground,
-                onSearchBarBorderPercentChanged = viewModel::onSearchBarBorderPercentChanged
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            ToggleItem(
-                title = stringResource(R.string.search_bar_background),
-                isChecked = state.searchBarBackground,
-                onToggleClick = viewModel::onToggleSearchBarBackground
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            SettingsDropdownRow(
-                title = stringResource(R.string.search_mode),
-                description = stringResource(R.string.search_mode_description),
-                selectedOption = state.searchMode,
-                options = SearchMode.entries,
-                onOptionSelected = viewModel::onSearchModeChanged,
-                optionLabel = { StringUtils.searchModeText(context, it) }
-            )
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            ToggleItem(
-                title = stringResource(R.string.hide_app_drawer_search),
-                subtitle = stringResource(R.string.hide_app_drawer_search_description),
-                isChecked = state.hideAppDrawerSearch,
-                onToggleClick = viewModel::onToggleHideAppDrawerSearch
-            )
-
-            if (state.hideAppDrawerSearch) {
-                Spacer(modifier = Modifier.height(8.dp))
-
-                SettingsDropdownRow(
-                    title = stringResource(R.string.minimo_settings_position),
-                    selectedOption = state.minimoSettingsPosition,
-                    options = MinimoSettingsPosition.entries,
-                    onOptionSelected = viewModel::onMinimoSettingsPositionChanged,
-                    optionLabel = { StringUtils.minimoSettingsPositionText(context, it) }
-                )
-            }
-
-            if (!state.hideAppDrawerSearch) {
-                Spacer(modifier = Modifier.height(4.dp))
-
-                ToggleItem(
-                    title = stringResource(R.string.search_bar_at_bottom),
-                    subtitle = stringResource(R.string.change_the_position_of_the_app_drawer_search_bar_to_the_bottom),
-                    isChecked = state.drawerSearchBarAtBottom,
-                    onToggleClick = viewModel::onToggleDrawerSearchBarAtBottom
-                )
-            }
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-                ToggleItem(
-                    title = stringResource(R.string.show_screen_time),
-                    subtitle = stringResource(R.string.show_screen_time_description),
-                    isChecked = state.showScreenTimeWidget,
-                    onToggleClick = {
-                        if (state.showScreenTimeWidget) {
-                            viewModel.onToggleShowScreenTimeWidget()
-                        } else {
-                            if (context.isAppUsagePermissionGranted()) {
-                                viewModel.onToggleShowScreenTimeWidget()
-                            } else {
-                                showEnableAppUsagePermissionDialog = true
-                            }
-                        }
-                    }
-                )
-
-                if (state.showScreenTimeWidget) {
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    val screenTimeDetailsName = stringResource(R.string.screen_time_details_option)
-                    AppSelectionItem(
-                        title = stringResource(R.string.screen_time_app),
-                        selectedAppName = if (state.screenTimeOpensDetails) {
-                            screenTimeDetailsName
-                        } else {
-                            state.screenTimeAppName
-                        },
-                        onDefaultClick = { viewModel.onScreenTimeAppChanged("") },
-                        onChooseClick = { showScreenTimeAppPicker = true },
-                        extraOption = screenTimeDetailsName,
-                        onExtraOptionClick = viewModel::onScreenTimeDetailsSelected
-                    )
-                }
-            }
-
-            // App rows already have 16dp of space inside their touch area, so the divider's own
-            // margin is smaller on their side.
-            val screenTimeAppShown =
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && state.showScreenTimeWidget
-            HorizontalDivider(
-                modifier = Modifier.padding(
-                    top = if (screenTimeAppShown) 8.dp else 16.dp,
-                    bottom = 16.dp
-                )
-            )
-
-            ToggleItem(
-                title = stringResource(R.string.show_weather),
-                subtitle = stringResource(R.string.show_weather_description),
-                isChecked = state.showWeatherWidget,
-                onToggleClick = {
-                    val turningOn = !state.showWeatherWidget
-                    viewModel.onToggleShowWeatherWidget()
-                    // Without a location there is no weather: open Weather settings to set one.
-                    if (turningOn && !state.weatherHasLocation) onWeatherSettingsClick()
-                }
-            )
-
-            if (state.showWeatherWidget) {
-                Spacer(modifier = Modifier.height(12.dp))
-
-                SettingsItem(
-                    name = stringResource(R.string.weather_settings),
-                    onClick = onWeatherSettingsClick
-                )
-            }
-
-            HorizontalDivider(
-                modifier = Modifier.padding(
-                    top = if (state.showWeatherWidget) 8.dp else 16.dp,
-                    bottom = 8.dp
-                )
-            )
-
             AppSelectionItem(
                 title = stringResource(R.string.home_swipe_left_app),
                 selectedAppName = state.swipeLeftAppName,
@@ -828,7 +391,7 @@ fun CustomisationScreen(
                 onChooseClick = { showSwipeRightAppPicker = true }
             )
 
-            HorizontalDivider(modifier = Modifier.padding(top = 8.dp, bottom = 16.dp))
+            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
 
             ToggleItem(
                 title = stringResource(R.string.fast_scroller),
@@ -849,34 +412,34 @@ fun CustomisationScreen(
                 )
             }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             ToggleItem(
-                title = stringResource(R.string.hide_settings_icon),
-                subtitle = stringResource(R.string.hide_settings_icon_description),
-                isChecked = state.hideSettingsIcon,
-                onToggleClick = viewModel::onToggleHideSettingsIcon
+                title = stringResource(R.string.show_keyboard),
+                subtitle = stringResource(R.string.show_keyboard_when_the_drawer_is_opened),
+                isChecked = state.autoOpenKeyboardAllApps,
+                onToggleClick = viewModel::onToggleAutoOpenKeyboardAllApps
             )
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             ToggleItem(
-                title = stringResource(R.string.compact_app_touch_area),
-                subtitle = stringResource(R.string.compact_app_touch_area_description),
-                isChecked = state.compactAppTouchArea,
-                onToggleClick = viewModel::onToggleCompactAppTouchArea
+                title = stringResource(R.string.auto_open_app),
+                subtitle = stringResource(R.string.automatically_open_the_app_if_it_is_the_only_search_result),
+                isChecked = state.autoOpenApp,
+                onToggleClick = viewModel::onToggleAutoOpenApp
             )
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             ToggleItem(
-                title = stringResource(R.string.done_opens_first_app),
-                subtitle = stringResource(R.string.done_opens_first_app_description),
-                isChecked = state.keyboardDoneOpensFirstApp,
-                onToggleClick = viewModel::onToggleKeyboardDoneOpensFirstApp
+                title = stringResource(R.string.show_hidden_apps),
+                subtitle = stringResource(R.string.show_hidden_apps_in_the_search_result_of_the_app_drawer),
+                isChecked = state.showHiddenAppsInSearch,
+                onToggleClick = viewModel::onToggleShowHiddenAppsInSearch
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(16.dp))
         }
 
         if (showEnableAccessibilityDialog) {
@@ -919,66 +482,6 @@ fun CustomisationScreen(
             )
         }
 
-        if (showSetWallpaperToThemeColorDialog) {
-            EnableSetWallpaperToThemeColorDialog(
-                onConfirm = {
-                    viewModel.onToggleSetWallpaperToThemeColor()
-                    showSetWallpaperToThemeColorDialog = false
-                },
-                onDismiss = {
-                    showSetWallpaperToThemeColorDialog = false
-                }
-            )
-        }
-
-        if (showKeyboardOpenDelayDialog) {
-            KeyboardDelayDialog(
-                title = stringResource(R.string.keyboard_open_delay),
-                currentDelay = keyboardOpenDelayInput,
-                delayRange = KEYBOARD_OPEN_DELAY_RANGE,
-                defaultDelay = Constants.DEFAULT_KEYBOARD_OPEN_DELAY,
-                onDelayChange = { keyboardOpenDelayInput = it },
-                onUpdate = { delay ->
-                    viewModel.onKeyboardOpenDelayChanged(delay)
-                    showKeyboardOpenDelayDialog = false
-                },
-                onDismiss = {
-                    showKeyboardOpenDelayDialog = false
-                }
-            )
-        }
-
-
-        if (showClockAppPicker) {
-            AppPickerDialog(
-                onDismissRequest = { showClockAppPicker = false },
-                onAppSelected = { appInfo ->
-                    viewModel.onClockAppChanged(appInfo.preferenceValue)
-                    showClockAppPicker = false
-                }
-            )
-        }
-
-        if (showBatteryAppPicker) {
-            AppPickerDialog(
-                onDismissRequest = { showBatteryAppPicker = false },
-                onAppSelected = { appInfo ->
-                    viewModel.onBatteryAppChanged(appInfo.preferenceValue)
-                    showBatteryAppPicker = false
-                }
-            )
-        }
-
-        if (showCalendarAppPicker) {
-            AppPickerDialog(
-                onDismissRequest = { showCalendarAppPicker = false },
-                onAppSelected = { appInfo ->
-                    viewModel.onCalendarAppChanged(appInfo.preferenceValue)
-                    showCalendarAppPicker = false
-                }
-            )
-        }
-
         if (showScreenTimeAppPicker) {
             AppPickerDialog(
                 onDismissRequest = { showScreenTimeAppPicker = false },
@@ -1008,6 +511,33 @@ fun CustomisationScreen(
                 }
             )
         }
+    }
+}
+
+@Composable
+private fun TextSizeSlider(textSize: Float, onTextSizeChanged: (Int) -> Unit) {
+    Column(
+        modifier = Modifier.padding(horizontal = Dimens.APP_HORIZONTAL_SPACING, vertical = 8.dp)
+    ) {
+        Row {
+            Text(
+                text = stringResource(R.string.text_size),
+                fontSize = 20.sp,
+                modifier = Modifier.weight(1f)
+            )
+            Text(text = textSize.roundToInt().toString(), fontSize = 20.sp)
+        }
+        Slider(
+            value = textSize,
+            onValueChange = { onTextSizeChanged(it.roundToInt()) },
+            valueRange = Constants.HOME_TEXT_SIZE_RANGE,
+            steps = 16
+        )
+        Text(
+            text = stringResource(R.string.sample_app),
+            fontSize = textSize.sp,
+            lineHeight = textSize.sp
+        )
     }
 }
 
@@ -1081,125 +611,5 @@ fun AppSelectionItem(
                 }
             }
         }
-    }
-}
-
-@Composable
-fun KeyboardDelayItem(
-    title: String,
-    delayMs: Long,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(
-                horizontal = Dimens.APP_HORIZONTAL_SPACING,
-                vertical = 16.dp
-            ),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier.weight(0.65f),
-            fontSize = 20.sp
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Box(
-            modifier = Modifier.weight(0.35f),
-            contentAlignment = Alignment.CenterEnd
-        ) {
-            Text(
-                text = "${delayMs}ms",
-                fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.End
-            )
-        }
-    }
-}
-
-@Composable
-fun KeyboardDelayDialog(
-    title: String,
-    currentDelay: String,
-    delayRange: ClosedRange<Long>,
-    defaultDelay: Long,
-    onDelayChange: (String) -> Unit,
-    onUpdate: (Long) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val focusRequester = remember { FocusRequester() }
-
-    var delayValue by remember {
-        mutableStateOf(
-            TextFieldValue(
-                text = currentDelay,
-                selection = TextRange(currentDelay.length)
-            )
-        )
-    }
-
-    val isValid = delayValue.text.toLongOrNull()?.let { it in delayRange } == true
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = title) },
-        text = {
-            Column {
-                OutlinedTextField(
-                    modifier = Modifier.focusRequester(focusRequester),
-                    value = delayValue,
-                    onValueChange = { newValue ->
-                        if (newValue.text.all { it.isDigit() }) {
-                            delayValue = newValue
-                            onDelayChange(newValue.text)
-                        }
-                    },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.delay_in_milliseconds)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.keyboard_delay_min, delayRange.start),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = stringResource(R.string.keyboard_delay_max, delayRange.endInclusive),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = stringResource(R.string.keyboard_delay_default, defaultDelay),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    delayValue.text.toLongOrNull()?.let { onUpdate(it) }
-                },
-                enabled = isValid
-            ) {
-                Text(text = stringResource(R.string.update))
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss
-            ) {
-                Text(text = stringResource(R.string.dismiss))
-            }
-        }
-    )
-
-    LaunchedEffect(focusRequester) {
-        awaitFrame()
-        focusRequester.requestFocus()
     }
 }

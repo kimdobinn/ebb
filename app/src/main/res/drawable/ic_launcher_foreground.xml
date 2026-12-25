@@ -1,18 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Three waves, each shorter and fainter than the last: the tide going out. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="134"
-    android:viewportHeight="171.5625">
-  <group
-      android:scaleX="0.35928598"
-      android:scaleY="0.46"
-      android:translateX="42.92784"
-      android:translateY="46.321877">
-    <group android:translateY="139.85156">
-      <path
-          android:fillColor="#FFFFFF"
-          android:pathData="M7.875,-0L22.578125,-103.4375L24.265625,-103.4375L66.3125,-18.5625L107.9375,-103.4375L109.625,-103.4375L124.453125,-0L114.265625,-0L104.140625,-73.96875L67.578125,-0L64.96875,-0L27.921875,-74.53125L17.859375,-0L7.875,-0Z" />
-    </group>
-  </group>
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M31,42Q36.75,34 42.5,42T54,42T65.5,42T77,42"
+        android:strokeWidth="4.5"
+        android:strokeAlpha="1"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M36.75,55Q42.5,47 48.25,55T59.75,55T71.25,55"
+        android:strokeWidth="4.5"
+        android:strokeAlpha="0.65"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M42.5,68Q48.25,60 54,68T65.5,68"
+        android:strokeWidth="4.5"
+        android:strokeAlpha="0.35"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
 </vector>

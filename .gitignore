@@ -38,4 +38,5 @@ app/playStore
 # Signing keys
 *.jks
 *.keystore
+keystore/
 keystore.properties

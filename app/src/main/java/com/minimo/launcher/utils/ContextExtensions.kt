@@ -130,45 +130,12 @@ fun Context.openHomeSettings() {
     }
 }
 
-fun Context.openPlayStorePage(id: String = packageName) {
-    openUrl("https://play.google.com/store/apps/details?id=${id}")
-}
-
-fun Context.isInstalledFromPlayStore(): Boolean {
-    val playStorePackageName = "com.android.vending"
-    return try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val info = packageManager.getInstallSourceInfo(packageName)
-            info.installingPackageName == playStorePackageName ||
-                    info.initiatingPackageName == playStorePackageName
-        } else {
-            @Suppress("DEPRECATION")
-            packageManager.getInstallerPackageName(packageName) == playStorePackageName
-        }
-    } catch (exception: Exception) {
-        Timber.e(exception)
-        false
-    }
-}
-
-fun Context.openDeveloperPlayStorePage() {
-    openUrl("https://play.google.com/store/apps/developer?id=Vaibhav+Lakhera")
-}
-
-fun Context.openDiscordLink() {
-    openUrl("https://discord.gg/f4wpPppCDk")
-}
-
-fun Context.openRedditLink() {
-    openUrl("https://www.reddit.com/r/MinimoLauncher")
-}
-
 fun Context.openGithubLink() {
-    openUrl("https://github.com/VaibhavLakhera/minimo-launcher")
+    openUrl("https://github.com/kimdobinn/ebb")
 }
 
-fun Context.openKoFiPage() {
-    openUrl("https://ko-fi.com/vaibhavlakhera")
+fun Context.openMinimoLink() {
+    openUrl("https://github.com/VaibhavLakhera/minimo-launcher")
 }
 
 private fun Context.openUrl(url: String) {
@@ -179,26 +146,6 @@ private fun Context.openUrl(url: String) {
         startActivity(intent)
     } catch (exception: Exception) {
         Timber.e(exception)
-    }
-}
-
-fun Context.sendFeedback() {
-    try {
-        val recipient = "vaibhav.lakhera.dev@gmail.com"
-        val subject = "Minimo Launcher Feedback"
-        val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
-            data = "mailto:".toUri()
-            putExtra(Intent.EXTRA_EMAIL, arrayOf(recipient))
-            putExtra(Intent.EXTRA_SUBJECT, subject)
-        }
-
-        if (emailIntent.resolveActivity(packageManager) != null) {
-            startActivity(emailIntent)
-        } else {
-            Timber.e("No email app found to handle the intent.")
-        }
-    } catch (e: Exception) {
-        Timber.e("Error sending email: ${e.message}")
     }
 }
 

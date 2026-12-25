@@ -84,16 +84,15 @@ fun rememberDrawerKeyboard(drawerState: LauncherDrawerState): DrawerKeyboard {
 }
 
 /**
- * Opens the keyboard once per drawer session when [autoOpen] is on, [delayMillis] after the drawer
- * opens. Waits until the finger lets go towards open, so the keyboard never appears mid-swipe.
+ * Opens the keyboard once per drawer session when [autoOpen] is on, as soon as the drawer opens.
+ * Waits until the finger lets go towards open, so the keyboard never appears mid-swipe.
  */
 @Composable
 fun AutoOpenDrawerKeyboard(
     keyboard: DrawerKeyboard,
     drawerState: LauncherDrawerState,
     searchVisible: Boolean,
-    autoOpen: Boolean,
-    delayMillis: Long
+    autoOpen: Boolean
 ) {
     var handled by rememberSaveable { mutableStateOf(false) }
     val isOpen = drawerState.isOpen
@@ -107,7 +106,6 @@ fun AutoOpenDrawerKeyboard(
     LaunchedEffect(searchVisible, autoOpen, committedOpen) {
         if (!committedOpen || !searchVisible || handled) return@LaunchedEffect
         if (autoOpen) {
-            delay(delayMillis.milliseconds)
             // Just back from an app, the launcher may not have window focus yet, and a keyboard
             // requested before it does never shows.
             snapshotFlow { windowInfo.isWindowFocused }.first { it }

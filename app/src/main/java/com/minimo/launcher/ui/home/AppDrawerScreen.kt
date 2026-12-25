@@ -50,9 +50,7 @@ import com.minimo.launcher.ui.components.RenameDialog
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.components.AppDrawerFastScroller
 import com.minimo.launcher.ui.home.components.AppDrawerSearch
-import com.minimo.launcher.ui.home.components.AppLaunchConfirmationDialog
 import com.minimo.launcher.ui.home.components.FolderDialogs
-import com.minimo.launcher.ui.home.components.LaunchDelayDialog
 import com.minimo.launcher.ui.home.components.LauncherListItem
 import com.minimo.launcher.ui.home.components.MinimoSettingsItem
 import com.minimo.launcher.ui.home.components.rememberLauncherItemStyle
@@ -82,8 +80,7 @@ fun AppDrawerScreen(
         keyboard = keyboard,
         drawerState = drawerState,
         searchVisible = searchVisible,
-        autoOpen = state.autoOpenKeyboardAllApps,
-        delayMillis = state.keyboardOpenDelay
+        autoOpen = state.autoOpenKeyboardAllApps
     )
 
     DisposableEffect(Unit) {
@@ -97,12 +94,6 @@ fun AppDrawerScreen(
         // Launching an app also hides the keyboard before dropping focus, so it does not swap to
         // its plain layout mid-launch (and come back taller the next time search is tapped).
         viewModel.appLaunchEvent.collect { keyboard.hideThenClearFocus(always = true) }
-    }
-
-    LaunchedEffect(state.launchConfirmDialog?.deadlineElapsedRealtimeMillis) {
-        if (state.launchConfirmDialog != null) {
-            keyboard.hideThenClearFocus()
-        }
     }
 
     LaunchedEffect(allAppsLazyListState) {
@@ -392,23 +383,6 @@ fun AppDrawerScreen(
             currentName = app.name,
             onRenameClick = viewModel::onRenameApp,
             onCancelClick = viewModel::onDismissRenameAppDialog
-        )
-    }
-
-    state.launchDelayDialog?.let { app ->
-        LaunchDelayDialog(
-            app = app,
-            onSave = viewModel::onUpdateLaunchDelay,
-            onDismiss = viewModel::onDismissLaunchDelayDialog
-        )
-    }
-
-    state.launchConfirmDialog?.let { pendingLaunch ->
-        AppLaunchConfirmationDialog(
-            app = pendingLaunch.app,
-            deadlineElapsedRealtimeMillis = pendingLaunch.deadlineElapsedRealtimeMillis,
-            onLaunch = viewModel::onConfirmAppLaunch,
-            onDismiss = viewModel::onDismissAppLaunch
         )
     }
 

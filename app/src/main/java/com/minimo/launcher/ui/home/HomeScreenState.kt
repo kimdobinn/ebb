@@ -14,11 +14,6 @@ import com.minimo.launcher.utils.MinimoSettingsPosition
 import com.minimo.launcher.utils.PrivateSpaceState
 import com.minimo.launcher.utils.SearchMode
 
-data class PendingAppLaunch(
-    val app: AppInfo,
-    val deadlineElapsedRealtimeMillis: Long
-)
-
 data class HomeScreenState(
     val folders: List<FolderInfo> = emptyList(),
     val privateSpace: PrivateSpaceState = PrivateSpaceState(),
@@ -31,14 +26,11 @@ data class HomeScreenState(
     val folderDialog: FolderDialog? = null,
     val folderError: FolderError? = null,
     val folderSaving: Boolean = false,
-    val whatsNewDescription: String? = null,
     val initialLoaded: Boolean = false,
     val favouriteApps: List<AppInfo> = emptyList(),
     val allApps: List<AppInfo> = emptyList(),
     val filteredAllApps: List<AppInfo> = emptyList(),
     val renameAppDialog: AppInfo? = null,
-    val launchDelayDialog: AppInfo? = null,
-    val launchConfirmDialog: PendingAppLaunch? = null,
     val searchText: String = "",
     val appsArrangementHorizontal: Arrangement.Horizontal = Arrangement.Start,
     val drawerAppsArrangementHorizontal: Arrangement.Horizontal = Arrangement.Start,
@@ -90,7 +82,6 @@ data class HomeScreenState(
     val swipeLeftAppPreference: String = "",
     val swipeRightAppPreference: String = "",
     val minimoSettingsPosition: MinimoSettingsPosition = MinimoSettingsPosition.Auto,
-    val keyboardOpenDelay: Long = Constants.DEFAULT_KEYBOARD_OPEN_DELAY,
     val enableFastScroller: Boolean = false,
     val fastScrollerAlignment: FastScrollerAlignment = FastScrollerAlignment.Right,
     val compactAppTouchArea: Boolean = false,

@@ -6,9 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.minimo.launcher.BuildConfig
 import com.minimo.launcher.data.weather.WeatherSettings
 import com.minimo.launcher.data.weather.WeatherUnit
 import com.minimo.launcher.ui.entities.AppPreferenceTarget
@@ -97,26 +95,7 @@ class PreferenceHelper @Inject constructor(
         preferences.data.map(read).distinctUntilChanged()
 
     suspend fun setIsIntroCompleted(isCompleted: Boolean) {
-        preferences.edit {
-            Prefs.introCompleted.write(it, isCompleted)
-            if (isCompleted) {
-                val handledBuild = it[Prefs.whatsNewHandledBuild] ?: 0
-                Prefs.whatsNewHandledBuild.write(it, maxOf(handledBuild, BuildConfig.VERSION_CODE))
-            }
-        }
-    }
-
-    /** Atomically claims this build before showing it, including migration for existing users. */
-    suspend fun claimWhatsNew(buildNumber: Int, description: String): Boolean {
-        var shouldShow = false
-        preferences.edit {
-            val handledBuild = it[Prefs.whatsNewHandledBuild]
-            if (handledBuild == null || buildNumber > handledBuild) {
-                shouldShow = it[Prefs.introCompleted] && description.isNotBlank()
-                Prefs.whatsNewHandledBuild.write(it, buildNumber)
-            }
-        }
-        return shouldShow
+        preferences.edit { Prefs.introCompleted.write(it, isCompleted) }
     }
 
     suspend fun remapAppPreferences(
@@ -235,7 +214,6 @@ class PreferenceHelper @Inject constructor(
         screenTimeAppPreference = this[Prefs.screenTimeApp],
         swipeLeftAppPreference = this[Prefs.swipeLeftApp],
         swipeRightAppPreference = this[Prefs.swipeRightApp],
-        keyboardOpenDelay = this[Prefs.keyboardOpenDelay],
         enableFastScroller = this[Prefs.enableFastScroller],
         fastScrollerAlignment = this[Prefs.fastScrollerAlignment],
         compactAppTouchArea = this[Prefs.compactAppTouchArea],
@@ -271,7 +249,6 @@ private fun boolPref(name: String, default: Boolean) =
     sameAsStored(booleanPreferencesKey(name), default)
 
 private fun intPref(name: String, default: Int) = sameAsStored(intPreferencesKey(name), default)
-private fun longPref(name: String, default: Long) = sameAsStored(longPreferencesKey(name), default)
 private fun stringPref(name: String, default: String = "") =
     sameAsStored(stringPreferencesKey(name), default)
 
@@ -321,7 +298,6 @@ private inline fun <reified E : Enum<E>> enumPref(
  */
 object Prefs {
     val introCompleted = boolPref("KEY_INTRO_COMPLETED", false)
-    val whatsNewHandledBuild = optionalIntPref("KEY_WHATS_NEW_HANDLED_BUILD")
 
     // Main
     val themeMode = enumPref("KEY_THEME_MODE", ThemeMode.System)
@@ -409,8 +385,6 @@ object Prefs {
     val doubleTapToLock = boolPref("KEY_DOUBLE_TAP_TO_LOCK", false)
     val autoOpenApp = boolPref("KEY_AUTO_OPEN_APP", false)
     val autoOpenKeyboardAllApps = boolPref("KEY_AUTO_OPEN_KEYBOARD_ALL_APPS", false)
-    val keyboardOpenDelay =
-        longPref("KEY_KEYBOARD_OPEN_DELAY", Constants.DEFAULT_KEYBOARD_OPEN_DELAY)
     val keyboardDoneOpensFirstApp = boolPref("KEY_KEYBOARD_DONE_OPENS_FIRST_APP", false)
 
     // Search and drawer

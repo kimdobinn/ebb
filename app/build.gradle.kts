@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("com.google.dagger.hilt.android")
@@ -6,20 +8,24 @@ plugins {
     id("androidx.room")
 }
 
+// The signing key lives outside git (keystore/, see keystore.properties) so every release
+// installs over the one before it.
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore/keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
 android {
     namespace = "com.minimo.launcher"
     compileSdk = 37
 
-    // Pinned so release APKs strip native libs the same way as F-Droid's build (its recipe uses `ndk: 28.2.13676358`).
-    // If you change this, update the `ndk:` line in F-Droid's metadata too.
-    ndkVersion = "28.2.13676358"
-
     defaultConfig {
-        applicationId = "com.minimo.launcher"
+        // The namespace stays Minimo's, so newer Minimo versions still merge.
+        applicationId = "dev.ebb.android"
         minSdk = 26
         targetSdk = 37
-        versionCode = 180
-        versionName = "1.39.0"
+        versionCode = 1
+        versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -28,20 +34,18 @@ android {
         compose = true
     }
 
-    flavorDimensions += "store"
-    productFlavors {
-        create("foss") {
-            dimension = "store"
-        }
-        create("playStore") {
-            dimension = "store"
+    signingConfigs {
+        create("ebb") {
+            if (keystoreProperties.isNotEmpty()) {
+                storeFile = rootProject.file("keystore/" + keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("password")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("password")
+            }
         }
     }
 
     buildTypes {
-        debug {
-        }
-
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -49,10 +53,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Don't embed the git commit in the APK, so F-Droid's rebuild of a release tag
-            // matches the APK we sign, even if it was built from a different commit with the same code.
-            vcsInfo {
-                include = false
+            if (keystoreProperties.isNotEmpty()) {
+                signingConfig = signingConfigs.getByName("ebb")
             }
         }
     }
@@ -63,7 +65,7 @@ android {
     }
 
     dependenciesInfo {
-        // Disables dependency metadata when building APKs (for IzzyOnDroid/F-Droid)
+        // No Google-encrypted dependency list in the APK.
         includeInApk = false
     }
 
@@ -77,8 +79,6 @@ android {
 room {
     schemaDirectory("$projectDir/schemas")
 }
-
-val playStoreImplementation by configurations
 
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
@@ -108,7 +108,4 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.2.1")
 
     implementation("com.jakewharton.timber:timber:5.0.1")
-
-    playStoreImplementation("com.android.billingclient:billing-ktx:9.1.0")
-    playStoreImplementation("com.google.android.play:review-ktx:2.0.2")
 }

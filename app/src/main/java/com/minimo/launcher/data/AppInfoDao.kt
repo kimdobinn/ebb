@@ -176,15 +176,6 @@ interface AppInfoDao {
         newName: String
     )
 
-    @Query("UPDATE appInfoEntity SET launch_delay_seconds = :delaySeconds WHERE item_type = :itemType AND target_id = :targetId AND package_name = :packageName AND user_handle = :userHandle")
-    suspend fun updateLaunchDelay(
-        itemType: AppItemType,
-        targetId: String,
-        packageName: String,
-        userHandle: Int,
-        delaySeconds: Int
-    )
-
     @Transaction
     suspend fun syncAppsTransaction(
         updates: List<AppInfoEntity>,

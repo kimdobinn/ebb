@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,12 +29,8 @@ import com.minimo.launcher.BuildConfig
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.settings.customisation.components.SettingsItem
 import com.minimo.launcher.ui.theme.Dimens
-import com.minimo.launcher.utils.isInstalledFromPlayStore
-import com.minimo.launcher.utils.openDiscordLink
 import com.minimo.launcher.utils.openGithubLink
-import com.minimo.launcher.utils.openPlayStorePage
-import com.minimo.launcher.utils.openRedditLink
-import com.minimo.launcher.utils.sendFeedback
+import com.minimo.launcher.utils.openMinimoLink
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,9 +39,11 @@ fun AboutAppScreen(
 ) {
     val context = LocalContext.current
 
+    val licence = remember {
+        context.resources.openRawResource(R.raw.licence).bufferedReader().use { it.readText() }
+    }
     val versionName = BuildConfig.VERSION_NAME
     val versionCode = BuildConfig.VERSION_CODE
-    val flavor = BuildConfig.FLAVOR
 
     Scaffold(
         topBar = {
@@ -82,7 +81,7 @@ fun AboutAppScreen(
 
             if (versionName.isNotEmpty()) {
                 Text(
-                    text = "${stringResource(R.string.version)} $versionName ($versionCode) - $flavor",
+                    text = "${stringResource(R.string.version)} $versionName ($versionCode)",
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -115,30 +114,23 @@ fun AboutAppScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             AboutItem(
-                name = stringResource(R.string.send_feedback),
-                onClick = context::sendFeedback
-            )
-
-            if (context.isInstalledFromPlayStore()) {
-                AboutItem(
-                    name = stringResource(R.string.rate_application),
-                    onClick = context::openPlayStorePage
-                )
-            }
-
-            AboutItem(
-                name = stringResource(R.string.reddit),
-                onClick = context::openRedditLink
-            )
-
-            AboutItem(
-                name = stringResource(R.string.discord),
-                onClick = context::openDiscordLink
-            )
-
-            AboutItem(
                 name = stringResource(R.string.github),
                 onClick = context::openGithubLink
+            )
+
+            AboutItem(
+                name = stringResource(R.string.based_on_minimo),
+                onClick = context::openMinimoLink
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Minimo's MIT licence asks for its notice in every copy of the app.
+            Text(
+                text = licence,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Dimens.APP_HORIZONTAL_SPACING)
             )
 
             Spacer(modifier = Modifier.height(32.dp))

@@ -20,7 +20,6 @@ import com.minimo.launcher.ui.intro.IntroScreen
 import com.minimo.launcher.ui.launch.LaunchScreen
 import com.minimo.launcher.ui.screen_time.ScreenTimeScreen
 import com.minimo.launcher.ui.settings.SettingsScreen
-import com.minimo.launcher.ui.settings.SupporterScreen
 import com.minimo.launcher.ui.settings.about.AboutAppScreen
 import com.minimo.launcher.ui.settings.customisation.CustomisationScreen
 import com.minimo.launcher.ui.settings.weather.WeatherSettingsScreen
@@ -35,7 +34,6 @@ object Routes {
     const val HIDDEN_APPS = "HIDDEN_APPS"
     const val FAVOURITE_APPS = "FAVOURITE_APPS"
     const val SETTINGS_REORDER_APPS = "SETTINGS_REORDER_APPS"
-    const val SUPPORTER = "SUPPORTER"
     const val ABOUT_APP = "ABOUT_APP"
     const val SCREEN_TIME = "SCREEN_TIME"
 }
@@ -107,11 +105,6 @@ fun AppNavGraph(
                         launchSingleTop = true
                     }
                 },
-                onSupporterClick = {
-                    navController.navigate(Routes.SUPPORTER) {
-                        launchSingleTop = true
-                    }
-                },
                 onWeatherSettingsClick = openWeatherSettings,
                 onScreenTimeDetailsClick = {
                     navController.navigate(Routes.SCREEN_TIME) {
@@ -152,9 +145,6 @@ fun AppNavGraph(
                 onFavouriteAppsClick = {
                     navController.navigate(Routes.FAVOURITE_APPS)
                 },
-                onSupporterClick = {
-                    navController.navigate(Routes.SUPPORTER)
-                },
                 onAboutAppClick = {
                     navController.navigate(Routes.ABOUT_APP)
                 }
@@ -162,12 +152,6 @@ fun AppNavGraph(
         }
         composable(route = Routes.ABOUT_APP) {
             AboutAppScreen(
-                onBackClick = onBackPressed
-            )
-        }
-        composable(route = Routes.SUPPORTER) {
-            SupporterScreen(
-                viewModel = hiltViewModel(it),
                 onBackClick = onBackPressed
             )
         }

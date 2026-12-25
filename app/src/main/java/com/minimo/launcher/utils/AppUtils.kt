@@ -162,7 +162,6 @@ class AppUtils @Inject constructor(
             profileType = profileType,
             showNotificationDot = showNotificationDot,
             orderIndex = orderIndex,
-            launchDelaySeconds = launchDelaySeconds,
             folderId = folderId
         )
     }

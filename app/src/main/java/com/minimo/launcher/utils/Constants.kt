@@ -8,26 +8,17 @@ object Constants {
     const val DEFAULT_HOME_TIME_TEXT_SIZE = 30
     const val DEFAULT_HOME_DATE_TEXT_SIZE = 18
     const val DEFAULT_HOME_DATE_ONLY_TEXT_SIZE = 26
-    val HOME_TIME_TEXT_SIZE_RANGE = 16f..72f
-    val HOME_DATE_TEXT_SIZE_RANGE = 12f..36f
 
     const val DEFAULT_HOME_TEXT_SIZE = 20
     val HOME_TEXT_SIZE_RANGE by lazy { 16f..50f }
 
     const val DEFAULT_APP_ICON_SIZE_PERCENT = 160
-    val APP_ICON_SIZE_PERCENT_RANGE by lazy { 60f..180f }
 
     const val DEFAULT_HOME_VERTICAL_PADDING = 16
-    val HOME_VERTICAL_PADDING_RANGE by lazy { 4f..20f }
 
     const val DEFAULT_DIM_WALLPAPER_PERCENTAGE = 20
-    val DIM_WALLPAPER_PERCENTAGE_RANGE by lazy { 20f..80f }
 
     const val DEFAULT_SEARCH_BAR_BORDER_PERCENT = 7
-    val SEARCH_BAR_BORDER_PERCENT_RANGE by lazy { 0f..50f }
-
-    const val DEFAULT_KEYBOARD_OPEN_DELAY = 150L
-    val KEYBOARD_OPEN_DELAY_RANGE by lazy { 0L..1500L }
 
     // A dummy package used to show "Minimo Settings" in the app drawer when "Hide App Drawer Search" toggle is on.
     const val MINIMO_SETTINGS_PACKAGE = "APP::com.minimo.launcher.settings"

@@ -86,7 +86,6 @@ data class HomePreferences(
     val screenTimeAppPreference: String,
     val swipeLeftAppPreference: String,
     val swipeRightAppPreference: String,
-    val keyboardOpenDelay: Long,
     val enableFastScroller: Boolean,
     val fastScrollerAlignment: FastScrollerAlignment,
     val compactAppTouchArea: Boolean,
