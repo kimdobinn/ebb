@@ -10,7 +10,6 @@
     <string name="favourite_apps">Избранные приложения</string>
     <string name="hidden_apps">Скрытые приложения</string>
     <string name="hidden_apps_long_press_hint">Нажмите и удерживайте приложение, чтобы запустить его.</string>
-    <string name="customisation">Настройка внешнего вида</string>
     <string name="set_default_launcher">Сделать лаунчером по умолчанию</string>
     <string name="settings">Настройки</string>
     <string name="choose_minimo_as_your_default_launcher">Выберите ebb лаунчером по умолчанию</string>
@@ -24,9 +23,6 @@
     <string name="system">Системная</string>
     <string name="dark">Тёмная</string>
     <string name="light">Светлая</string>
-    <string name="theme_selector_description">Тема: %1$s</string>
-    <string name="theme_menu_expanded">Развёрнуто</string>
-    <string name="theme_menu_collapsed">Свёрнуто</string>
     <string name="remove_favourite">Удалить из избранного</string>
     <string name="add_favourite">Добавить в избранное</string>
     <string name="rename">Переименовать</string>
@@ -35,8 +31,6 @@
     <string name="app_info">О приложении</string>
     <string name="uninstall">Удалить</string>
     <string name="show_keyboard">Показывать клавиатуру</string>
-    <string name="show_keyboard_when_the_drawer_is_opened">Показывать клавиатуру при открытии меню приложений</string>
-    <string name="sample_app">Пример приложения</string>
     <string name="show_home_clock">Показывать часы на главном экране</string>
     <string name="dismiss">Закрыть</string>
 
@@ -45,11 +39,9 @@
     <string name="favourites_only">Только избранные</string>
     <string name="hidden_only">Только скрытые</string>
     <string name="show_hidden_apps">Показывать скрытые приложения</string>
-    <string name="show_hidden_apps_in_the_search_result_of_the_app_drawer">Показывать скрытые приложения в результатах поиска в меню приложений</string>
     <string name="black_theme">Чёрная тема</string>
     <string name="applied_only_when_the_app_theme_is_in_dark_mode">Применяется, только когда в приложении включена тёмная тема</string>
     <string name="auto_open_app">Автозапуск приложения</string>
-    <string name="automatically_open_the_app_if_it_is_the_only_search_result">Автоматически открывать приложение, если оно единственное в результатах поиска</string>
 
     <string name="rename_app">Переименовать приложение</string>
     <string name="app_name_label">Название приложения</string>
@@ -60,17 +52,13 @@
     <string name="display_a_notification_dot_on_the_home_screen_apps">Показывать точку уведомления у приложений на главном экране</string>
     <string name="search_app">Поиск приложения</string>
     <string name="get_started">Начать</string>
-    <string name="reorder_favourites">Изменить порядок избранного</string>
     <string name="minimo_settings">Настройки ebb</string>
     <string name="show_screen_time">Показывать экранное время</string>
-    <string name="show_screen_time_description">Показывать на главном экране виджет экранного времени за день</string>
     <string name="app_usage_access">Доступ к истории использования</string>
     <string name="app_usage_access_description">Чтобы показывать виджет экранного времени на главном экране, предоставьте доступ к истории использования.</string>
     <string name="select_app">Выберите приложение</string>
     <string name="default_app">По умолчанию</string>
-    <string name="choose">Выбрать</string>
     <string name="screen_time_app">Приложение экранного времени</string>
-    <string name="home_swipe_right_app">Приложение для свайпа вправо на главном экране</string>
     <string name="none">Нет</string>
     <string name="font">Шрифт</string>
     <string name="add_font">Добавить шрифт (.ttf)</string>
@@ -84,7 +72,6 @@
     <string name="font_delete_failed">Не удалось удалить шрифт. Повторите попытку.</string>
     <string name="fast_scroller">Быстрая прокрутка</string>
     <string name="fast_scroller_alignment">Расположение быстрой прокрутки</string>
-    <string name="fast_scroller_description">Показывать алфавитную полосу быстрой прокрутки в меню приложений</string>
     <string name="loading">Загрузка…</string>
     <string name="about_app">О приложении</string>
     <string name="about_app_description">ebb — полностью бесплатный лаунчер с открытым исходным кодом. Он создан для тех, кто хочет разгрузить главный экран, и предлагает чистый минималистичный интерфейс без отвлекающих факторов.</string>
@@ -103,8 +90,6 @@
 
     <string name="use_app_font">Шрифт приложения</string>
     <string name="time_format">Формат времени</string>
-    <string name="twelve_hour">12-часовой</string>
-    <string name="twenty_four_hour">24-часовой</string>
     <string name="battery_charging">Заряжается</string>
     <string name="add_to_folder">Добавить в папку</string>
     <string name="remove_from_folder">Убрать из папки</string>

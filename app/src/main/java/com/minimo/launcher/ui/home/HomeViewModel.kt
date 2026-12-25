@@ -27,6 +27,7 @@ import com.minimo.launcher.data.usecase.AddUpdateAppsUseCase
 import com.minimo.launcher.data.usecase.UpdateAllAppsUseCase
 import com.minimo.launcher.data.usecase.UpdateAllShortcutsUseCase
 import com.minimo.launcher.ui.entities.AppInfo
+import com.minimo.launcher.ui.entities.AppOrderUpdate
 import com.minimo.launcher.ui.entities.toAppPreferenceTarget
 import com.minimo.launcher.utils.AppIconRepository
 import com.minimo.launcher.utils.AppUtils
@@ -48,6 +49,12 @@ import com.minimo.launcher.utils.launchApp
 import com.minimo.launcher.utils.startShortcut
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.ebb.home.HomeEdit
+import dev.ebb.home.Spotlight
+import dev.ebb.home.spotlightOrder
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -65,9 +72,6 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.util.concurrent.TimeUnit
-import javax.inject.Inject
-import kotlin.time.Duration.Companion.seconds
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -89,6 +93,8 @@ class HomeViewModel @Inject constructor(
     private val _state = MutableStateFlow(HomeScreenState())
     val state: StateFlow<HomeScreenState> = _state
     val searchState = TextFieldState()
+    val spotlight = Spotlight()
+    val homeEdit = HomeEdit()
     val iconCacheRevision = appIconRepository.cacheRevision
 
     // Launches that start without a tap (auto open, gestures) must still drop the search focus,
@@ -326,7 +332,7 @@ class HomeViewModel @Inject constructor(
                             batteryAppPreference = prefs.batteryAppPreference,
                             calendarAppPreference = prefs.calendarAppPreference,
                             screenTimeAppPreference = prefs.screenTimeAppPreference,
-                            swipeRightAppPreference = prefs.swipeRightAppPreference,
+                            swipeLeftAppPreference = prefs.swipeLeftAppPreference,
                             enableFastScroller = prefs.enableFastScroller,
                             fastScrollerAlignment = prefs.fastScrollerAlignment,
                             compactAppTouchArea = prefs.compactAppTouchArea,
@@ -407,11 +413,11 @@ class HomeViewModel @Inject constructor(
     fun onPrivateSpaceSettingsClick(activity: Activity) =
         privateSpaceManager.openSettings(activity)
 
-    fun showFolderPicker(app: AppInfo, fromHome: Boolean) =
-        setFolderDialog(FolderDialog.Picker(app, fromHome))
+    fun showFolderPicker(apps: List<AppInfo>, fromHome: Boolean) =
+        setFolderDialog(FolderDialog.Picker(apps, fromHome))
 
-    fun showCreateFolder(app: AppInfo, fromHome: Boolean) =
-        setFolderDialog(FolderDialog.Create(app, fromHome))
+    fun showCreateFolder(apps: List<AppInfo>, fromHome: Boolean) =
+        setFolderDialog(FolderDialog.Create(apps, fromHome))
 
     fun showRenameFolder(folder: FolderEntity) = setFolderDialog(FolderDialog.Rename(folder))
     fun showDeleteFolder(folder: FolderEntity) = setFolderDialog(FolderDialog.Delete(folder))
@@ -427,8 +433,8 @@ class HomeViewModel @Inject constructor(
         _state.update { it.copy(folderError = null) }
     }
 
-    fun assignToFolder(app: AppInfo, id: String) =
-        folderOperation { folderRepository.assign(app, id) }
+    fun assignToFolder(apps: List<AppInfo>, id: String) =
+        folderOperation { folderRepository.assign(apps, id) }
 
     fun removeFromFolder(app: AppInfo) = folderOperation { folderRepository.remove(app) }
     fun toggleFolderFavourite(id: String) = folderOperation { folderRepository.toggleFavourite(id) }
@@ -436,9 +442,9 @@ class HomeViewModel @Inject constructor(
     fun saveFolderName(name: String) {
         when (val dialog = _state.value.folderDialog) {
             is FolderDialog.Create -> folderOperation {
-                folderRepository.createWithApp(
+                folderRepository.createWithApps(
                     name,
-                    dialog.app,
+                    dialog.apps,
                     isFavourite = dialog.fromHome
                 )
             }
@@ -580,6 +586,62 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun startHomeEdit(id: String) =
+        homeEdit.start(_state.value.favouriteApps.filter { it.folderId == null }, id)
+
+    /** Saves the order of Home's apps as shown while editing. */
+    fun saveHomeOrder() {
+        val shown = homeEdit.order
+        val ids = shown.mapTo(HashSet()) { it.id }
+        // Apps in folders share the numbering, so they go after.
+        val others = _state.value.favouriteApps.filter { it.id !in ids }
+        viewModelScope.launch {
+            appInfoDao.updateAppOrder((shown + others).mapIndexed { index, app ->
+                AppOrderUpdate(app.packageName, app.itemType, app.targetId, app.userHandle, index + 1)
+            })
+        }
+    }
+
+    fun removeFromHome(apps: List<AppInfo>) {
+        viewModelScope.launch {
+            apps.forEach {
+                appInfoDao.setIndividualFavourite(
+                    it.itemType, it.targetId, it.packageName, it.userHandle, isFavourite = false
+                )
+            }
+        }
+    }
+
+    fun hideApps(apps: List<AppInfo>) {
+        viewModelScope.launch {
+            apps.forEach {
+                appInfoDao.addAppToHiddenTransaction(
+                    it.itemType, it.targetId, it.packageName, it.userHandle
+                )
+            }
+        }
+    }
+
+    private val _homePresses = MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
+
+    /** Home was pressed; the value says whether in another app. */
+    val homePresses: SharedFlow<Boolean> = _homePresses.asSharedFlow()
+
+    fun onHomePressed(fromAnotherApp: Boolean) {
+        closeHomeLayers()
+        _homePresses.tryEmit(fromAnotherApp)
+    }
+
+    /** Whatever is open over Home closes, as when the launcher leaves the screen. */
+    fun closeHomeLayers() {
+        spotlight.close()
+        homeEdit.finish()
+    }
+
+    /** The few best matches, for the search over Home. */
+    fun spotlightResults(query: String): List<AppInfo> =
+        spotlightOrder(query, _state.value.searchResults(query)).take(Spotlight.MAX_RESULTS)
+
     fun onRenameAppClick(app: AppInfo) {
         _state.update {
             it.copy(
@@ -611,9 +673,9 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /** A swipe to the right on Home's empty space launches the app chosen for it. */
-    fun onSwipeRight() {
-        onPreferenceAppLaunchRequest(_state.value.swipeRightAppPreference)
+    /** A swipe to the left on Home's empty space launches the app chosen for it. */
+    fun onSwipeLeft() {
+        onPreferenceAppLaunchRequest(_state.value.swipeLeftAppPreference)
     }
 
     fun onPreferenceAppLaunchRequest(preference: String): Boolean {

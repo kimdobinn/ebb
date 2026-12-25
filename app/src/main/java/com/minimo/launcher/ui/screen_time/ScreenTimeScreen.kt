@@ -27,13 +27,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,8 +71,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.components.formatScreenTime
 import com.minimo.launcher.ui.components.rememberScreenTimeFormat
-import com.minimo.launcher.ui.theme.Dimens
-import kotlinx.coroutines.launch
+import dev.ebb.ui.SettingsFrame
+import dev.ebb.ui.SettingsSpacing
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -82,6 +80,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.coroutines.launch
 
 // Apps below MIN_LISTED_MILLIS go into "Other apps", as do any past this many.
 private const val MAX_LISTED_APPS = 8
@@ -128,30 +127,15 @@ fun ScreenTimeScreen(
         onPauseOrDispose { }
     }
 
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    DaySwitcher(
-                        daysAgo = state.daysAgo,
-                        canGoBack = state.canGoBack,
-                        canGoForward = state.canGoForward,
-                        onPreviousDay = viewModel::onPreviousDay,
-                        onNextDay = viewModel::onNextDay
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = "Back"
-                        )
-                    }
-                }
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.surface
-    ) { paddingValues ->
+    SettingsFrame(stringResource(R.string.screen_time), onBackClick, actions = {
+        DaySwitcher(
+            daysAgo = state.daysAgo,
+            canGoBack = state.canGoBack,
+            canGoForward = state.canGoForward,
+            onPreviousDay = viewModel::onPreviousDay,
+            onNextDay = viewModel::onNextDay
+        )
+    }) {
         val day = state.day
         val otherAppsName = stringResource(R.string.other_apps)
         val rows = remember(day, otherAppsName) {
@@ -160,11 +144,10 @@ fun ScreenTimeScreen(
 
         LazyColumn(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
+                .fillMaxSize(),
             contentPadding = PaddingValues(
-                start = Dimens.APP_HORIZONTAL_SPACING,
-                end = Dimens.APP_HORIZONTAL_SPACING,
+                start = SettingsSpacing,
+                end = SettingsSpacing,
                 bottom = 32.dp
             )
         ) {

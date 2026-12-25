@@ -1,20 +1,11 @@
 package dev.ebb.calendar.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,15 +14,11 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.minimo.launcher.R
 import com.minimo.launcher.data.CustomFonts
-import com.minimo.launcher.ui.settings.customisation.components.SettingsDropdownRow
-import com.minimo.launcher.ui.settings.customisation.components.ToggleItem
 import com.minimo.launcher.ui.theme.AvailableFonts
-import com.minimo.launcher.ui.theme.Dimens
+import com.minimo.launcher.ui.theme.rememberFontFamily
 import dev.ebb.calendar.CalendarSettings
 import dev.ebb.calendar.CalendarSync
 import dev.ebb.calendar.CalendarViewModel
@@ -42,40 +29,28 @@ import dev.ebb.calendar.parseHex
 import dev.ebb.calendar.text
 import dev.ebb.calendar.toHex
 import dev.ebb.ui.ColorRow
-import dev.ebb.ui.SliderRow
+import dev.ebb.ui.Pill
+import dev.ebb.ui.SettingsChoice
+import dev.ebb.ui.SettingsNote
+import dev.ebb.ui.SettingsPage
+import dev.ebb.ui.SettingsSection
+import dev.ebb.ui.SettingsSlider
+import dev.ebb.ui.SettingsSpacing
+import dev.ebb.ui.SettingsToggle
+import dev.ebb.ui.settingsTextSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarSettingsScreen(viewModel: CalendarViewModel, onBackClick: () -> Unit) {
     val settings = viewModel.settings
     val sync = viewModel.sync
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Calendar") },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
-                    }
-                }
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.surface
-    ) { paddingValues ->
-        Column(
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            Account(sync)
-            HorizontalDivider(Modifier.padding(vertical = 16.dp))
-            Look(settings)
-            HorizontalDivider(Modifier.padding(vertical = 16.dp))
-            Layout(settings)
-        }
+    SettingsPage("Calendar", onBackClick) {
+        Account(sync)
+        SettingsSection("Look")
+        Look(settings)
+        SettingsSection("Layout")
+        Layout(settings)
     }
 
     AccountQuestion(sync)
@@ -109,19 +84,21 @@ internal fun AccountQuestion(sync: CalendarSync) {
 private fun Account(sync: CalendarSync) {
     val context = LocalContext.current
     val email = sync.email
-    Column(Modifier.padding(horizontal = Dimens.APP_HORIZONTAL_SPACING, vertical = 8.dp)) {
-        Text("Glance", fontSize = 20.sp)
-        Text(
+    Column(
+        Modifier.padding(horizontal = SettingsSpacing, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text("Glance", fontSize = settingsTextSize())
+        SettingsNote(
             when {
                 email != null -> email
                 CalendarSync.isConfigured ->
                     "Sign in with the Google account Glance uses. Both then show one calendar, always."
 
                 else -> ""
-            },
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            }
         )
-        Text(
+        SettingsNote(
             sync.signInError ?: sync.status.text,
             color = if (sync.signInError != null || sync.status is CalendarSync.Status.Failed) {
                 MaterialTheme.colorScheme.error
@@ -131,13 +108,14 @@ private fun Account(sync: CalendarSync) {
         )
         if (!CalendarSync.isConfigured) return@Column
         if (email == null) {
-            OutlinedButton(enabled = !sync.isSigningIn, onClick = { sync.signIn(context) }) {
-                Text(if (sync.isSigningIn) "Signing in…" else "Sync with Glance")
-            }
+            Pill(
+                if (sync.isSigningIn) "Signing in…" else "Sync with Glance", selected = true,
+                enabled = !sync.isSigningIn
+            ) { sync.signIn(context) }
         } else {
-            Row {
-                TextButton(onClick = sync::syncNow) { Text("Sync now") }
-                TextButton(onClick = sync::signOut) { Text("Sign out") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill("Sync now", onClick = sync::syncNow)
+                Pill("Sign out", onClick = sync::signOut)
             }
         }
     }
@@ -147,18 +125,18 @@ private fun Account(sync: CalendarSync) {
 private fun Look(settings: CalendarSettings) {
     val look = settings.look
     val context = LocalContext.current
-    ToggleItem(
+    SettingsToggle(
         title = "Use Glance's look",
         subtitle = "Colors and layout as on the Mac. Changing one below turns this off.",
-        isChecked = settings.followsGlance,
-        onToggleClick = {
+        checked = settings.followsGlance,
+        onToggle = {
             if (settings.followsGlance) settings.change { it } else settings.followGlance()
         }
     )
     ColorRow("Tile color", parseHex(look.tileColor) ?: Color.Gray) { color ->
         settings.change { it.copy(tileColor = color.toHex()) }
     }
-    SliderRow("Tile opacity", Math.round(look.tileOpacity * 100), 0..100, "%") { value ->
+    SettingsSlider("Tile opacity", Math.round(look.tileOpacity * 100), 0..100, "%") { value ->
         settings.change { it.copy(tileOpacity = value / 100f) }
     }
     ColorRow("Text color", parseHex(look.textColor) ?: Color.White) { color ->
@@ -167,35 +145,36 @@ private fun Look(settings: CalendarSettings) {
     ColorRow("Today's border", parseHex(look.todayColor) ?: Color.White) { color ->
         settings.change { it.copy(todayColor = color.toHex()) }
     }
-    SliderRow("Rounded corners", Math.round(look.tileCornerRadius), 0..12) { value ->
+    SettingsSlider("Rounded corners", Math.round(look.tileCornerRadius), 0..12) { value ->
         settings.change { it.copy(tileCornerRadius = value.toFloat()) }
     }
-    SliderRow("Space between days", Math.round(look.tileGap), 0..12) { value ->
+    SettingsSlider("Space between days", Math.round(look.tileGap), 0..12) { value ->
         settings.change { it.copy(tileGap = value.toFloat()) }
     }
-    ToggleItem(
+    SettingsToggle(
         title = "Wallpaper",
         subtitle = "Show the wallpaper between the days",
-        isChecked = settings.showWallpaper,
-        onToggleClick = settings::toggleWallpaper
+        checked = settings.showWallpaper,
+        onToggle = settings::toggleWallpaper
     )
     if (settings.showWallpaper) {
-        SliderRow("Darken wallpaper", settings.dim, 0..90, "%", step = 5, onChange = settings::changeDim)
+        SettingsSlider("Darken wallpaper", settings.dim, 0..90, "%", step = 5, onChange = settings::changeDim)
     }
 
-    // Fonts are added and removed in Customization.
+    // Fonts are added and removed in Appearance.
     val customFonts by produceState(emptyList()) {
         value = withContext(Dispatchers.IO) { CustomFonts.list(context) }
     }
     val fonts = listOf<String?>(null, "") + AvailableFonts + customFonts.map { it.value }
-    SettingsDropdownRow(
+    SettingsChoice(
         title = "Font",
-        selectedOption = settings.font.takeIf { it in fonts },
+        selected = settings.font.takeIf { it in fonts },
         options = fonts,
-        onOptionSelected = settings::changeFont,
-        optionLabel = { font -> fontName(font, customFonts.associate { it.value to it.name }) }
+        onSelect = settings::changeFont,
+        font = { font -> font?.let { rememberFontFamily(it) ?: FontFamily.Default } },
+        label = { font -> fontName(font, customFonts.associate { it.value to it.name }) }
     )
-    SliderRow("Text size", settings.textSize, CalendarSettings.TEXT_SIZES, onChange = settings::changeTextSize)
+    SettingsSlider("Text size", settings.textSize, CalendarSettings.TEXT_SIZES, onChange = settings::changeTextSize)
 }
 
 private fun fontName(font: String?, custom: Map<String, String>): String = when (font) {
@@ -207,48 +186,48 @@ private fun fontName(font: String?, custom: Map<String, String>): String = when 
 @Composable
 private fun Layout(settings: CalendarSettings) {
     val look = settings.look
-    SettingsDropdownRow(
+    SettingsChoice(
         title = "Shows",
-        selectedOption = look.displayMode,
+        selected = look.displayMode,
         options = DisplayMode.entries,
-        onOptionSelected = { mode -> settings.change { it.copy(displayMode = mode) } },
-        optionLabel = { it.label }
+        onSelect = { mode -> settings.change { it.copy(displayMode = mode) } },
+        label = { it.label }
     )
-    SettingsDropdownRow(
+    SettingsChoice(
         title = "Weeks",
-        selectedOption = look.rows,
+        selected = look.rows,
         options = listOf(0) + (4..8),
-        onOptionSelected = { rows -> settings.change { it.copy(rows = rows) } },
-        optionLabel = { if (it == 0) "Auto" else "$it" }
+        onSelect = { rows -> settings.change { it.copy(rows = rows) } },
+        label = { if (it == 0) "Auto" else "$it" }
     )
     if (look.displayMode == DisplayMode.CrossMonth) {
-        SettingsDropdownRow(
+        SettingsChoice(
             title = "Past weeks",
-            selectedOption = look.pastWeeks,
+            selected = look.pastWeeks,
             options = (0..4).toList(),
-            onOptionSelected = { weeks -> settings.change { it.copy(pastWeeks = weeks) } },
-            optionLabel = { "$it" }
+            onSelect = { weeks -> settings.change { it.copy(pastWeeks = weeks) } },
+            label = { "$it" }
         )
     }
-    SettingsDropdownRow(
+    SettingsChoice(
         title = "Days",
-        selectedOption = look.columns,
+        selected = look.columns,
         options = ColumnMode.entries,
-        onOptionSelected = { columns -> settings.change { it.copy(columns = columns) } },
-        optionLabel = { it.label }
+        onSelect = { columns -> settings.change { it.copy(columns = columns) } },
+        label = { it.label }
     )
-    SettingsDropdownRow(
+    SettingsChoice(
         title = "Week starts on",
-        selectedOption = look.firstWeekday,
+        selected = look.firstWeekday,
         options = listOf(1, 2),
-        onOptionSelected = { day -> settings.change { it.copy(firstWeekday = day) } },
-        optionLabel = { if (it == 1) "Sunday" else "Monday" }
+        onSelect = { day -> settings.change { it.copy(firstWeekday = day) } },
+        label = { if (it == 1) "Sunday" else "Monday" }
     )
-    SettingsDropdownRow(
+    SettingsChoice(
         title = "Week numbers",
-        selectedOption = look.weekNumbers,
+        selected = look.weekNumbers,
         options = WeekNumberMode.entries,
-        onOptionSelected = { mode -> settings.change { it.copy(weekNumbers = mode) } },
-        optionLabel = { it.label }
+        onSelect = { mode -> settings.change { it.copy(weekNumbers = mode) } },
+        label = { it.label }
     )
 }

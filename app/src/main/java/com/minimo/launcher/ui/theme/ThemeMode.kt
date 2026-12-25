@@ -1,6 +1,7 @@
 package com.minimo.launcher.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import dev.ebb.ui.Backdrop
 
 // Entry names are persisted preference IDs. Preset names are intentionally not localized.
 // Presets with a darkPreset follow the system dark mode.
@@ -12,6 +13,199 @@ enum class ThemeMode(
 
     /** The colours chosen in Customization; see [CustomColors]. */
     Custom,
+    // With a picture behind them.
+    Aurora(
+        ThemePreset(
+            name = "Aurora",
+            background = Color(0xFF07111F),
+            foreground = Color(0xFFE8F7F3),
+            accent = Color(0xFF7CF5C4),
+            dark = true,
+            backdrop = Backdrop.Aurora
+        )
+    ),
+    GoldenHour(
+        ThemePreset(
+            name = "Golden Hour",
+            background = Color(0xFF3A2340),
+            foreground = Color(0xFFFFF1DE),
+            accent = Color(0xFFFFC46B),
+            dark = true,
+            backdrop = Backdrop.GoldenHour
+        )
+    ),
+    Synthwave(
+        ThemePreset(
+            name = "Synthwave",
+            background = Color(0xFF220C3A),
+            foreground = Color(0xFFFFEAFB),
+            accent = Color(0xFFFF7AD9),
+            dark = true,
+            backdrop = Backdrop.Synthwave
+        )
+    ),
+    Stargazer(
+        ThemePreset(
+            name = "Stargazer",
+            background = Color(0xFF090B1C),
+            foreground = Color(0xFFECEFFF),
+            accent = Color(0xFFF6D365),
+            dark = true,
+            backdrop = Backdrop.Stargazer
+        )
+    ),
+    Eclipse(
+        ThemePreset(
+            name = "Eclipse",
+            background = Color(0xFF0D0A09),
+            foreground = Color(0xFFF6EFE6),
+            accent = Color(0xFFFFB36B),
+            dark = true,
+            backdrop = Backdrop.Eclipse
+        )
+    ),
+    DeepSea(
+        ThemePreset(
+            name = "Deep Sea",
+            background = Color(0xFF073248),
+            foreground = Color(0xFFE1F7FF),
+            accent = Color(0xFF66E0D0),
+            dark = true,
+            backdrop = Backdrop.DeepSea
+        )
+    ),
+    NightRain(
+        ThemePreset(
+            name = "Night Rain",
+            background = Color(0xFF121B26),
+            foreground = Color(0xFFDFE8F0),
+            accent = Color(0xFF8CC7FF),
+            dark = true,
+            backdrop = Backdrop.NightRain
+        )
+    ),
+    Terminal(
+        ThemePreset(
+            name = "Terminal",
+            background = Color(0xFF040A06),
+            foreground = Color(0xFF7CFF9B),
+            accent = Color(0xFFD2FFDC),
+            dark = true,
+            backdrop = Backdrop.Terminal
+        )
+    ),
+    Blueprint(
+        ThemePreset(
+            name = "Blueprint",
+            background = Color(0xFF11407A),
+            foreground = Color(0xFFEDF4FF),
+            accent = Color(0xFFFFD166),
+            dark = true,
+            backdrop = Backdrop.Blueprint
+        )
+    ),
+    Contours(
+        ThemePreset(
+            name = "Contour Map",
+            background = Color(0xFF1F2B25),
+            foreground = Color(0xFFEBF1E6),
+            accent = Color(0xFFE9B872),
+            dark = true,
+            backdrop = Backdrop.Contours
+        )
+    ),
+    Hanji(
+        ThemePreset(
+            name = "Hanji",
+            background = Color(0xFFF2EADB),
+            foreground = Color(0xFF2B2622),
+            accent = Color(0xFFA93226),
+            dark = false,
+            backdrop = Backdrop.Hanji
+        )
+    ),
+    Notebook(
+        ThemePreset(
+            name = "Notebook",
+            background = Color(0xFFFBF8EF),
+            foreground = Color(0xFF27304D),
+            accent = Color(0xFFC2334C),
+            dark = false,
+            backdrop = Backdrop.Notebook
+        )
+    ),
+    Blossom(
+        ThemePreset(
+            name = "Cherry Blossom",
+            background = Color(0xFFFDEBF0),
+            foreground = Color(0xFF561F33),
+            accent = Color(0xFFB02E5B),
+            dark = false,
+            backdrop = Backdrop.Blossom
+        )
+    ),
+    ZenGarden(
+        ThemePreset(
+            name = "Zen Garden",
+            background = Color(0xFFE9E5D8),
+            foreground = Color(0xFF333B35),
+            accent = Color(0xFF4F6F36),
+            dark = false,
+            backdrop = Backdrop.ZenGarden
+        )
+    ),
+    MistyPeaks(
+        ThemePreset(
+            name = "Misty Peaks",
+            background = Color(0xFFE2EAEE),
+            foreground = Color(0xFF1B2933),
+            accent = Color(0xFF1F5F85),
+            dark = false,
+            backdrop = Backdrop.MistyPeaks
+        )
+    ),
+    Dunes(
+        ThemePreset(
+            name = "Desert Dunes",
+            background = Color(0xFFFBEBD0),
+            foreground = Color(0xFF42260F),
+            accent = Color(0xFF9A3F1D),
+            dark = false,
+            backdrop = Backdrop.Dunes
+        )
+    ),
+    Riso(
+        ThemePreset(
+            name = "Risograph",
+            background = Color(0xFFF7F2E8),
+            foreground = Color(0xFF23214A),
+            accent = Color(0xFFC4244F),
+            dark = false,
+            backdrop = Backdrop.Riso
+        )
+    ),
+    Bauhaus(
+        ThemePreset(
+            name = "Bauhaus",
+            background = Color(0xFFF4EEE1),
+            foreground = Color(0xFF1D1D1B),
+            accent = Color(0xFFB92C20),
+            dark = false,
+            backdrop = Backdrop.Bauhaus
+        )
+    ),
+    Pocket(
+        ThemePreset(
+            name = "Pocket 1989",
+            background = Color(0xFFC5D08B),
+            foreground = Color(0xFF23300F),
+            accent = Color(0xFF3F5A14),
+            dark = false,
+            backdrop = Backdrop.Pocket
+        )
+    ),
+
+    // Plain colours.
     ClassicPaper(
         ThemePreset(
             name = "Classic Paper",
@@ -202,4 +396,7 @@ enum class ThemeMode(
 
     val isCustom: Boolean
         get() = preset != null || this == Custom
+
+    val backdrop: Backdrop?
+        get() = preset?.backdrop
 }

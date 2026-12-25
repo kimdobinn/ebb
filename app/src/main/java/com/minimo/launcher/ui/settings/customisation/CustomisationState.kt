@@ -18,6 +18,7 @@ data class CustomisationState(
     val fontError: Int? = null,
     // One value for Home and the drawer, as are the wallpaper and the icons.
     val textSize: Float = Constants.DEFAULT_HOME_TEXT_SIZE.toFloat(),
+    val clockSize: Int = Constants.DEFAULT_HOME_TIME_TEXT_SIZE,
     /** Null until the custom theme is first chosen. */
     val customColors: CustomColors? = null,
     val screenMargin: Int = Constants.DEFAULT_SCREEN_MARGIN,
@@ -35,7 +36,7 @@ data class CustomisationState(
     // Tapping the screen time on Home opens ebb's own screen time details.
     val screenTimeOpensDetails: Boolean = false,
     val notificationDot: Boolean = false,
-    val swipeRightAppName: String = "",
+    val swipeLeftAppName: String = "",
     val enableFastScroller: Boolean = false,
     val fastScrollerAlignment: FastScrollerAlignment = FastScrollerAlignment.Right,
     val autoOpenKeyboardAllApps: Boolean = false,

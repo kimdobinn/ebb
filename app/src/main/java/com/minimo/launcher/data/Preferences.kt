@@ -39,7 +39,8 @@ data class MainPreferences(
     val lightTextOnWallpaper: Boolean,
     /** Null until the custom theme is first chosen. */
     val customColors: CustomColors?,
-    val screenMargin: Int
+    val screenMargin: Int,
+    val textSize: Int
 )
 
 data class HomePreferences(
@@ -87,7 +88,7 @@ data class HomePreferences(
     val batteryAppPreference: String,
     val calendarAppPreference: String,
     val screenTimeAppPreference: String,
-    val swipeRightAppPreference: String,
+    val swipeLeftAppPreference: String,
     val enableFastScroller: Boolean,
     val fastScrollerAlignment: FastScrollerAlignment,
     val compactAppTouchArea: Boolean,

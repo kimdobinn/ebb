@@ -12,9 +12,12 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -24,21 +27,35 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimo.launcher.ui.components.TimeAndDateView
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.HomeScreenState
 import com.minimo.launcher.ui.home.HomeViewModel
+import com.minimo.launcher.ui.home.LauncherRow
+import com.minimo.launcher.ui.home.launcherRows
 import com.minimo.launcher.ui.theme.Dimens
+import com.minimo.launcher.ui.theme.LocalScreenMargin
 import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.openDefaultCalendarApp
 import com.minimo.launcher.utils.openDefaultClockApp
 import com.minimo.launcher.utils.openDigitalWellbeing
 import com.minimo.launcher.utils.openPowerUsageSummary
+import dev.ebb.home.HomeEditRow
+import dev.ebb.home.HomeEditScrolling
+import dev.ebb.home.homeEditGestures
 import dev.ebb.stopwatch.StopwatchView
+import dev.ebb.ui.fadingEdges
+
+// The empty space above and below the clock, as a part of the screen's height.
+private const val HEADER_ROOM = 0.045f
 
 @Composable
 fun HomeBody(
@@ -53,6 +70,8 @@ fun HomeBody(
     useDarkBottomSheetStatusBarIcons: Boolean,
     useDarkBottomSheetNavigationBarIcons: Boolean,
     onDeleteShortcutClick: (AppInfo) -> Unit,
+    /** Room for the bar over the list while editing. */
+    editBarHeight: Dp,
     /** Where the stopwatch is on the screen. */
     onStopwatchPlaced: (Rect) -> Unit,
     onScreenTimeDetailsClick: () -> Unit
@@ -106,6 +125,15 @@ fun HomeBody(
         )
     }
 
+    val margin = LocalScreenMargin.current
+    val edit = viewModel.homeEdit
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(state.favouriteApps) {
+        edit.sync(state.favouriteApps.filter { it.folderId == null })
+    }
+    HomeEditScrolling(edit, homeLazyListState)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -115,10 +143,15 @@ fun HomeBody(
         if (state.showHomeClock || state.showBatteryLevel || state.showScreenTimeWidget ||
             state.showStopwatch
         ) {
+            val roomAbove = with(LocalDensity.current) {
+                (LocalWindowInfo.current.containerSize.height * HEADER_ROOM).toDp()
+            }
             Column(
                 modifier = Modifier.padding(
-                    horizontal = Dimens.APP_HORIZONTAL_SPACING,
-                    vertical = 16.dp
+                    start = Dimens.APP_HORIZONTAL_SPACING + margin,
+                    end = Dimens.APP_HORIZONTAL_SPACING + margin,
+                    top = roomAbove,
+                    bottom = roomAbove
                 )
             ) {
                 if (state.showHomeClock || state.showBatteryLevel) {
@@ -188,13 +221,39 @@ fun HomeBody(
             }
         }
 
-        val homeRows = remember(state.folders, state.favouriteApps) { state.homeRows }
+        val savedRows = remember(state.folders, state.favouriteApps) { state.homeRows }
+        val homeRows = if (edit.isActive) {
+            val order = edit.order
+            remember(state.folders, order) {
+                launcherRows(state.folders.filter { it.folder.isFavourite }, order)
+            }
+        } else {
+            savedRows
+        }
+        val listPadding = PaddingValues(
+            start = margin,
+            end = margin,
+            // The last apps scroll clear of the bar.
+            bottom = lazyColumnPadding.calculateBottomPadding().let {
+                if (edit.isActive) max(it, editBarHeight + 20.dp - margin) else it
+            }
+        )
         LazyColumn(
             state = homeLazyListState,
             modifier = Modifier
                 .fillMaxSize()
-                .nestedScroll(nestedScrollConnection),
-            contentPadding = lazyColumnPadding,
+                .homeEditGestures(
+                    edit, homeLazyListState, haptics, scope, margin,
+                    onStart = viewModel::startHomeEdit,
+                    onReordered = viewModel::saveHomeOrder
+                )
+                .fadingEdges(
+                    { homeLazyListState.canScrollBackward },
+                    { homeLazyListState.canScrollForward }
+                )
+                // While editing, a swipe only scrolls.
+                .then(if (edit.isActive) Modifier else Modifier.nestedScroll(nestedScrollConnection)),
+            contentPadding = listPadding,
             verticalArrangement = state.appsArrangementVertical
         ) {
             items(
@@ -202,18 +261,36 @@ fun HomeBody(
                 key = { it.key },
                 contentType = { it.contentType }
             ) { row ->
-                LauncherListItem(
-                    modifier = Modifier.animateItem(),
-                    row = row,
-                    style = itemStyle,
-                    viewModel = viewModel,
-                    context = context,
-                    home = true,
-                    iconCacheRevision = iconCacheRevision,
-                    onDeleteShortcut = onDeleteShortcutClick
-                )
+                val editing = edit.isActive
+                val editable = editing && row is LauncherRow.App && row.parentFolderId == null
+                val item: @Composable (Modifier) -> Unit = { modifier ->
+                    LauncherListItem(
+                        modifier = modifier,
+                        row = row,
+                        style = itemStyle,
+                        viewModel = viewModel,
+                        context = context,
+                        home = true,
+                        iconCacheRevision = iconCacheRevision,
+                        onHoldApp = viewModel::startHomeEdit,
+                        inert = editing,
+                        onDeleteShortcut = onDeleteShortcutClick
+                    )
+                }
+                if (editable) {
+                    val app = (row as LauncherRow.App).app
+                    val loose = edit.isLoose(app.id)
+                    HomeEditRow(
+                        app, edit, homeLazyListState,
+                        modifier = if (loose) Modifier.zIndex(1f) else Modifier.animateItem(),
+                        textColor = textColor,
+                        mark = if (state.enableWallpaper) textColor else MaterialTheme.colorScheme.primary,
+                        onReordered = viewModel::saveHomeOrder
+                    ) { item(Modifier) }
+                } else {
+                    item(Modifier.animateItem().alpha(if (editing) 0.4f else 1f))
+                }
             }
-
         }
     }
 }

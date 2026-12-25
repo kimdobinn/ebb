@@ -26,8 +26,8 @@ data class FolderInfo(
 }
 
 sealed interface FolderDialog {
-    data class Picker(val app: AppInfo, val fromHome: Boolean) : FolderDialog
-    data class Create(val app: AppInfo, val fromHome: Boolean) : FolderDialog
+    data class Picker(val apps: List<AppInfo>, val fromHome: Boolean) : FolderDialog
+    data class Create(val apps: List<AppInfo>, val fromHome: Boolean) : FolderDialog
     data class Rename(val folder: FolderEntity) : FolderDialog
     data class Delete(val folder: FolderEntity) : FolderDialog
 }

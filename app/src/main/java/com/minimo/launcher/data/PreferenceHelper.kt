@@ -132,7 +132,8 @@ class PreferenceHelper @Inject constructor(
         dimWallpaperPercentage = this[Prefs.dimWallpaperPercentage],
         lightTextOnWallpaper = this[Prefs.lightTextOnWallpaper],
         customColors = this[Prefs.customColors],
-        screenMargin = this[Prefs.screenMargin]
+        screenMargin = this[Prefs.screenMargin],
+        textSize = this[Prefs.homeTextSize]
     )
 
     private fun Preferences.toHome() = HomePreferences(
@@ -180,7 +181,7 @@ class PreferenceHelper @Inject constructor(
         batteryAppPreference = this[Prefs.batteryApp],
         calendarAppPreference = this[Prefs.calendarApp],
         screenTimeAppPreference = this[Prefs.screenTimeApp],
-        swipeRightAppPreference = this[Prefs.swipeRightApp],
+        swipeLeftAppPreference = this[Prefs.swipeLeftApp],
         enableFastScroller = this[Prefs.enableFastScroller],
         fastScrollerAlignment = this[Prefs.fastScrollerAlignment],
         compactAppTouchArea = this[Prefs.compactAppTouchArea],
@@ -320,13 +321,13 @@ object Prefs {
 
     // Search and drawer
     val searchMode = enumPref("KEY_SEARCH_MODE", SearchMode.Contains)
-    val searchBarBackground = boolPref("KEY_SEARCH_BAR_BACKGROUND", false)
+    val searchBarBackground = boolPref("KEY_SEARCH_BAR_BACKGROUND", true)
     val searchBarBorderPercent =
         intPref("KEY_SEARCH_BAR_BORDER_PERCENT", Constants.DEFAULT_SEARCH_BAR_BORDER_PERCENT)
     val ignoreSpecialCharacters = stringPref("KEY_IGNORE_SPECIAL_CHARACTERS_IN_SEARCH")
     val showHiddenAppsInSearch = boolPref("KEY_SHOW_HIDDEN_APPS_IN_SEARCH", true)
     val hideAppDrawerSearch = boolPref("KEY_HIDE_APP_DRAWER_SEARCH", false)
-    val drawerSearchBarAtBottom = boolPref("KEY_DRAWER_SEARCH_BAR_AT_BOTTOM", false)
+    val drawerSearchBarAtBottom = boolPref("KEY_DRAWER_SEARCH_BAR_AT_BOTTOM", true)
     val enableFastScroller = boolPref("KEY_ENABLE_FAST_SCROLLER", false)
     val fastScrollerAlignment =
         enumPref("KEY_FAST_SCROLLER_ALIGNMENT", FastScrollerAlignment.Right)
@@ -336,7 +337,8 @@ object Prefs {
     val batteryApp = stringPref("KEY_BATTERY_APP_PREFERENCE")
     val calendarApp = stringPref("KEY_CALENDAR_APP_PREFERENCE")
     val screenTimeApp = stringPref("KEY_SCREEN_TIME_APP_PREFERENCE")
-    val swipeRightApp = stringPref("KEY_SWIPE_RIGHT_APP_PREFERENCE")
+    // Was the swipe to the right until 0.4.0 turned the swipes around.
+    val swipeLeftApp = stringPref("KEY_SWIPE_RIGHT_APP_PREFERENCE")
     val appTargets =
-        listOf(clockApp, batteryApp, calendarApp, screenTimeApp, swipeRightApp)
+        listOf(clockApp, batteryApp, calendarApp, screenTimeApp, swipeLeftApp)
 }

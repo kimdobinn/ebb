@@ -10,7 +10,6 @@
     <string name="favourite_apps">App preferite</string>
     <string name="hidden_apps">App nascoste</string>
     <string name="hidden_apps_long_press_hint">Tieni premuta un\'app per avviarla.</string>
-    <string name="customisation">Personalizzazione</string>
     <string name="set_default_launcher">Imposta come launcher predefinito</string>
     <string name="settings">Impostazioni</string>
     <string name="choose_minimo_as_your_default_launcher">Scegli ebb come launcher predefinito</string>
@@ -24,9 +23,6 @@
     <string name="system">Sistema</string>
     <string name="dark">Scuro</string>
     <string name="light">Chiaro</string>
-    <string name="theme_selector_description">Tema: %1$s</string>
-    <string name="theme_menu_expanded">Espanso</string>
-    <string name="theme_menu_collapsed">Compresso</string>
     <string name="remove_favourite">Rimuovi dai preferiti</string>
     <string name="add_favourite">Aggiungi ai preferiti</string>
     <string name="rename">Rinomina</string>
@@ -35,8 +31,6 @@
     <string name="app_info">Info app</string>
     <string name="uninstall">Disinstalla</string>
     <string name="show_keyboard">Mostra tastiera</string>
-    <string name="show_keyboard_when_the_drawer_is_opened">Mostra la tastiera quando il drawer viene aperto</string>
-    <string name="sample_app">App di esempio</string>
     <string name="show_home_clock">Mostra orologio nella home</string>
     <string name="dismiss">Ignora</string>
 
@@ -45,11 +39,9 @@
     <string name="favourites_only">Solo preferiti</string>
     <string name="hidden_only">Solo nascoste</string>
     <string name="show_hidden_apps">Mostra app nascoste</string>
-    <string name="show_hidden_apps_in_the_search_result_of_the_app_drawer">Mostra le app nascoste nei risultati di ricerca del drawer</string>
     <string name="black_theme">Tema nero</string>
     <string name="applied_only_when_the_app_theme_is_in_dark_mode">Applicato solo quando il tema dell\'app è in modalità scura</string>
     <string name="auto_open_app">Apertura automatica app</string>
-    <string name="automatically_open_the_app_if_it_is_the_only_search_result">Apri automaticamente l\'app se è l\'unico risultato di ricerca</string>
 
     <string name="rename_app">Rinomina app</string>
     <string name="app_name_label">Nome app</string>
@@ -60,17 +52,13 @@
     <string name="display_a_notification_dot_on_the_home_screen_apps">Mostra un pallino di notifica sulle app nella schermata home</string>
     <string name="search_app">Cerca app</string>
     <string name="get_started">Inizia</string>
-    <string name="reorder_favourites">Riordina preferiti</string>
     <string name="minimo_settings">Impostazioni ebb</string>
     <string name="show_screen_time">Mostra tempo di utilizzo</string>
-    <string name="show_screen_time_description">Mostra il widget del tempo di utilizzo giornaliero nella schermata home</string>
     <string name="app_usage_access">Accesso all\'utilizzo delle app</string>
     <string name="app_usage_access_description">Per mostrare il widget del tempo di utilizzo nella schermata home, è necessario fornire l\'accesso all\'utilizzo delle app.</string>
     <string name="select_app">Seleziona app</string>
     <string name="default_app">Predefinita</string>
-    <string name="choose">Scegli</string>
     <string name="screen_time_app">App tempo di utilizzo</string>
-    <string name="home_swipe_right_app">App scorrimento destra nella home</string>
     <string name="none">Nessuna</string>
     <string name="font">Carattere</string>
     <string name="add_font">Aggiungi carattere (.ttf)</string>
@@ -84,7 +72,6 @@
     <string name="font_delete_failed">Impossibile eliminare questo carattere. Riprova.</string>
     <string name="fast_scroller">Scorrimento rapido</string>
     <string name="fast_scroller_alignment">Allineamento scorrimento rapido</string>
-    <string name="fast_scroller_description">Mostra uno scorrimento rapido A-Z nel drawer</string>
     <string name="loading">Caricamento…</string>
     <string name="about_app">Informazioni sull\'app</string>
     <string name="about_app_description">ebb è un launcher completamente gratuito e open source. Progettato per coloro che desiderano riordinare la schermata iniziale, offre un\'interfaccia pulita e minimalista senza distrazioni.</string>
@@ -103,8 +90,6 @@
 
     <string name="use_app_font">Carattere dell’app</string>
     <string name="time_format">Formato ora</string>
-    <string name="twelve_hour">12 ore</string>
-    <string name="twenty_four_hour">24 ore</string>
     <string name="battery_charging">In carica</string>
     <string name="add_to_folder">Aggiungi a cartella</string>
     <string name="remove_from_folder">Rimuovi dalla cartella</string>

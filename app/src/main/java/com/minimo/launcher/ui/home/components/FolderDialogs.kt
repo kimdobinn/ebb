@@ -64,7 +64,7 @@ fun FolderDialogs(
                         compact = true,
                         onClick = {
                             viewModel.showCreateFolder(
-                                dialog.app,
+                                dialog.apps,
                                 fromHome = dialog.fromHome
                             )
                         }
@@ -86,7 +86,7 @@ fun FolderDialogs(
                     .heightIn(max = 400.dp)) {
                     items(state.folders, key = { it.folder.id }) { info ->
                         AppBottomSheetText(info.folder.name) {
-                            viewModel.assignToFolder(dialog.app, info.folder.id)
+                            viewModel.assignToFolder(dialog.apps, info.folder.id)
                         }
                     }
                 }

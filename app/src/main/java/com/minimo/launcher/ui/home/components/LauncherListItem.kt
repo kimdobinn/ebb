@@ -38,6 +38,9 @@ fun LauncherListItem(
     home: Boolean,
     iconCacheRevision: Int,
     onBeforeInteraction: () -> Unit = {},
+    // On Home, holding an app outside a folder starts editing with it.
+    onHoldApp: ((id: String) -> Unit)? = null,
+    inert: Boolean = false,
     onDeleteShortcut: (AppInfo) -> Unit
 ) {
     val textSize = style.textSize
@@ -69,6 +72,7 @@ fun LauncherListItem(
             navigationBarVisible = navigationBarVisible,
             useDarkStatusBarIcons = useDarkStatusBarIcons,
             useDarkNavigationBarIcons = useDarkNavigationBarIcons,
+            inert = inert,
             onToggleExpanded = { onBeforeInteraction(); viewModel.toggleFolderExpanded(row.info.folder.id) },
             onLongClick = onBeforeInteraction,
             onToggleFavourite = { viewModel.toggleFolderFavourite(row.info.folder.id) },
@@ -165,6 +169,8 @@ fun LauncherListItem(
                 useDarkBottomSheetStatusBarIcons = useDarkStatusBarIcons,
                 useDarkBottomSheetNavigationBarIcons = useDarkNavigationBarIcons,
                 slideToOpen = home,
+                onHold = onHoldApp?.takeIf { row.parentFolderId == null }?.let { hold -> { hold(app.id) } },
+                inert = inert,
                 onClick = { onBeforeInteraction(); viewModel.launchApp(app) },
                 onLongClick = onBeforeInteraction,
                 onToggleFavouriteClick = { viewModel.onToggleFavouriteAppClick(app) },
@@ -178,7 +184,7 @@ fun LauncherListItem(
                 onFolderClick = if (app.isPrivateSpace) {
                     null
                 } else {
-                    { viewModel.showFolderPicker(app, fromHome = home) }
+                    { viewModel.showFolderPicker(listOf(app), fromHome = home) }
                 },
                 onRemoveFromFolderClick = { viewModel.removeFromFolder(app) }
             )

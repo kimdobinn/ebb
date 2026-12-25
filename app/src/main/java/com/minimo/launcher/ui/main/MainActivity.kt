@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
@@ -31,6 +32,7 @@ import com.minimo.launcher.ui.home.rememberLauncherDrawerState
 import com.minimo.launcher.ui.navigation.AppNavGraph
 import com.minimo.launcher.ui.navigation.Routes
 import com.minimo.launcher.ui.theme.AppTheme
+import com.minimo.launcher.ui.theme.LocalAppTextSize
 import com.minimo.launcher.ui.theme.LocalScreenMargin
 import com.minimo.launcher.utils.AppsManager
 import com.minimo.launcher.utils.HomePressedNotifier
@@ -104,7 +106,8 @@ class MainActivity : ComponentActivity() {
                 navController = navController,
                 drawerState = drawerState,
                 calendarState = calendarState,
-                homePressedNotifier = viewModel.getHomePressedNotifier()
+                homePressedNotifier = viewModel.getHomePressedNotifier(),
+                onHomePressed = homeViewModel::onHomePressed
             )
 
             AppTheme(
@@ -148,11 +151,19 @@ class MainActivity : ComponentActivity() {
                     screenBackground(enableWallpaperOnCurrentScreen)
                 }
 
-                CompositionLocalProvider(LocalScreenMargin provides state.screenMargin.dp) {
+                CompositionLocalProvider(
+                    LocalScreenMargin provides state.screenMargin.dp,
+                    LocalAppTextSize provides state.textSize
+                ) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(backgroundColor)
+                            .drawBehind {
+                                if (!launcherOnScreen && !enableWallpaperOnCurrentScreen) {
+                                    state.themeMode.backdrop?.paint?.invoke(this)
+                                }
+                            }
                     ) {
                         AppNavGraph(
                             navController = navController,
@@ -219,10 +230,12 @@ private fun ObserveNavigationEvents(
     navController: NavHostController,
     drawerState: LauncherDrawerState,
     calendarState: LauncherDrawerState,
-    homePressedNotifier: HomePressedNotifier
+    homePressedNotifier: HomePressedNotifier,
+    onHomePressed: (fromAnotherApp: Boolean) -> Unit
 ) {
     LaunchedEffect(navController, drawerState, calendarState, homePressedNotifier) {
         homePressedNotifier.homePressedEvent.collect { fromAnotherApp ->
+            onHomePressed(fromAnotherApp)
             // Also stops a swipe still in progress: mid-drag the drawer is not open yet, and the
             // touch that Home cancels would otherwise be released past its threshold and open it.
             val drawerShown = drawerState.isOpen || drawerState.isDragging

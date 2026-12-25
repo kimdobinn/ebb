@@ -57,6 +57,7 @@ import com.minimo.launcher.ui.home.components.rememberLauncherItemStyle
 import com.minimo.launcher.ui.theme.LocalScreenMargin
 import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.FastScrollerAlignment
+import dev.ebb.ui.fadingEdges
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
@@ -81,7 +82,7 @@ fun AppDrawerScreen(
         keyboard = keyboard,
         drawerState = drawerState,
         searchVisible = searchVisible,
-        autoOpen = state.autoOpenKeyboardAllApps || drawerState.isSearchRequested
+        autoOpen = state.autoOpenKeyboardAllApps
     )
 
     DisposableEffect(Unit) {
@@ -272,6 +273,10 @@ fun AppDrawerScreen(
                     state = allAppsLazyListState,
                     modifier = Modifier
                         .fillMaxSize()
+                        .fadingEdges(
+                            { allAppsLazyListState.canScrollBackward },
+                            { allAppsLazyListState.canScrollForward }
+                        )
                         .nestedScroll(nestedScrollConnection),
                     contentPadding = PaddingValues(
                         top = 16.dp,

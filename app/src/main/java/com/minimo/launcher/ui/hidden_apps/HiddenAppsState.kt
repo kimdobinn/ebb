@@ -13,6 +13,5 @@ data class HiddenAppsState(
     val searchBarBackground: Boolean = false,
     val searchPreferencesLoaded: Boolean = false,
     val searchBarBorderPercent: Int = Constants.DEFAULT_SEARCH_BAR_BORDER_PERCENT,
-    val showAppBarMorePopup: Boolean = false,
     val showHiddenOnly: Boolean = false
 )

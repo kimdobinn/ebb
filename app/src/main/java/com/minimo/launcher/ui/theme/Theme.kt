@@ -12,6 +12,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -26,6 +27,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.minimo.launcher.utils.AndroidUtils
+import dev.ebb.ui.LocalBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -98,7 +100,7 @@ fun AppTheme(
         SideEffect {
             val window = (view.context as Activity).window
             val surfaceColor =
-                if (enableWallpaper) Color.Transparent.toArgb() else colorScheme.surface.toArgb()
+                if (enableWallpaper || themeMode.backdrop != null) Color.Transparent.toArgb() else colorScheme.surface.toArgb()
             window.statusBarColor = surfaceColor
             window.navigationBarColor = surfaceColor
 
@@ -153,9 +155,10 @@ fun AppTheme(
     val fontFamily = rememberFontFamily(fontPreference)
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = remember(fontFamily) { getTypographyForFont(fontFamily) },
-        content = content
-    )
+        typography = remember(fontFamily) { getTypographyForFont(fontFamily) }
+    ) {
+        CompositionLocalProvider(LocalBackdrop provides themeMode.backdrop, content = content)
+    }
 }
 
 private fun updateWallpaper(context: Context, color: Color) {

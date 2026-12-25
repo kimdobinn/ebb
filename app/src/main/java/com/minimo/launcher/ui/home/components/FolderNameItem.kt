@@ -63,6 +63,7 @@ fun FolderNameItem(
     navigationBarVisible: Boolean,
     useDarkStatusBarIcons: Boolean,
     useDarkNavigationBarIcons: Boolean,
+    inert: Boolean = false,
     onToggleExpanded: () -> Unit,
     onLongClick: () -> Unit,
     onToggleFavourite: () -> Unit,
@@ -89,6 +90,7 @@ fun FolderNameItem(
         iconSizeScale = iconSizeScale,
         textColor = textColor,
         textShadow = textShadow,
+        enabled = !inert,
         onClick = onToggleExpanded,
         onLongClick = { onLongClick(); showMenu = true }
     ) {
@@ -138,6 +140,7 @@ internal fun FolderStyleRow(
     iconSizeScale: Float,
     textColor: Color,
     textShadow: Shadow?,
+    enabled: Boolean = true,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     trailing: @Composable () -> Unit
@@ -154,6 +157,7 @@ internal fun FolderStyleRow(
             modifier = (if (compactTouchArea) Modifier else Modifier.fillMaxWidth())
                 .semantics { stateDescription = stateDescriptionText }
                 .combinedClickable(
+                    enabled = enabled,
                     role = Role.Button,
                     onClick = onClick,
                     onLongClick = onLongClick

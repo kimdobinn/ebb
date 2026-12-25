@@ -58,7 +58,6 @@ class FavouriteAppsViewModel @Inject constructor(
                         appUtils.mapToMainAppInfo(appInfoList)
                     }
                     val favouriteApps = allApps.filter { it.isFavourite }
-                    val showReorderButton = favouriteApps.size > 1
                     val currentAllApps = if (_state.value.showFavouritesOnly) {
                         favouriteApps
                     } else {
@@ -73,8 +72,7 @@ class FavouriteAppsViewModel @Inject constructor(
                                 searchText = it.searchText,
                                 apps = currentAllApps,
                                 searchMode = it.searchMode
-                            ),
-                            showReorderButton = showReorderButton
+                            )
                         )
                     }
                 }
@@ -112,19 +110,10 @@ class FavouriteAppsViewModel @Inject constructor(
         }
     }
 
-    fun onToggleAppBarMorePopup() {
-        _state.update {
-            it.copy(
-                showAppBarMorePopup = !it.showAppBarMorePopup
-            )
-        }
-    }
-
     fun onToggleShowFavouritesOnly() {
         val showFavouritesOnly = !_state.value.showFavouritesOnly
         _state.update {
             it.copy(
-                showAppBarMorePopup = false,
                 showFavouritesOnly = showFavouritesOnly,
                 filteredAllApps = appUtils.getAppsWithSearch(
                     searchText = it.searchText,

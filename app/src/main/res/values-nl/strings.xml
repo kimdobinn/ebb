@@ -10,7 +10,6 @@
     <string name="favourite_apps">Favoriete apps</string>
     <string name="hidden_apps">Verborgen apps</string>
     <string name="hidden_apps_long_press_hint">Houd een app ingedrukt om deze te openen.</string>
-    <string name="customisation">Personalisatie</string>
     <string name="set_default_launcher">Standaardlauncher instellen</string>
     <string name="settings">Instellingen</string>
     <string name="choose_minimo_as_your_default_launcher">Kies ebb als je standaardlauncher</string>
@@ -24,9 +23,6 @@
     <string name="system">Systeem</string>
     <string name="dark">Donker</string>
     <string name="light">Licht</string>
-    <string name="theme_selector_description">Thema: %1$s</string>
-    <string name="theme_menu_expanded">Uitgevouwen</string>
-    <string name="theme_menu_collapsed">Samengevouwen</string>
     <string name="remove_favourite">Verwijderen uit favorieten</string>
     <string name="add_favourite">Toevoegen aan favorieten</string>
     <string name="rename">Naam wijzigen</string>
@@ -35,8 +31,6 @@
     <string name="app_info">App-info</string>
     <string name="uninstall">Verwijderen</string>
     <string name="show_keyboard">Toetsenbord tonen</string>
-    <string name="show_keyboard_when_the_drawer_is_opened">Toetsenbord tonen wanneer de app-lade wordt geopend</string>
-    <string name="sample_app">Voorbeeld-app</string>
     <string name="show_home_clock">Klok op startscherm tonen</string>
     <string name="dismiss">Sluiten</string>
 
@@ -45,11 +39,9 @@
     <string name="favourites_only">Alleen favorieten</string>
     <string name="hidden_only">Alleen verborgen</string>
     <string name="show_hidden_apps">Verborgen apps tonen</string>
-    <string name="show_hidden_apps_in_the_search_result_of_the_app_drawer">Verborgen apps tonen in de zoekresultaten van de app-lade</string>
     <string name="black_theme">Zwart thema</string>
     <string name="applied_only_when_the_app_theme_is_in_dark_mode">Alleen toegepast als het app-thema in de donkere modus staat</string>
     <string name="auto_open_app">App automatisch openen</string>
-    <string name="automatically_open_the_app_if_it_is_the_only_search_result">De app automatisch openen als dit het enige zoekresultaat is</string>
 
     <string name="rename_app">Naam van app wijzigen</string>
     <string name="app_name_label">App-naam</string>
@@ -60,17 +52,13 @@
     <string name="display_a_notification_dot_on_the_home_screen_apps">Een meldingsstipje tonen bij apps op het startscherm</string>
     <string name="search_app">App zoeken</string>
     <string name="get_started">Aan de slag</string>
-    <string name="reorder_favourites">Favorieten herschikken</string>
     <string name="minimo_settings">ebb-instellingen</string>
     <string name="show_screen_time">Schermtijd tonen</string>
-    <string name="show_screen_time_description">Widget met dagelijkse schermtijd tonen op het startscherm</string>
     <string name="app_usage_access">Gebruikstoegang</string>
     <string name="app_usage_access_description">Als je de schermtijdwidget op het startscherm wilt tonen, moet je gebruikstoegang verlenen.</string>
     <string name="select_app">App selecteren</string>
     <string name="default_app">Standaard</string>
-    <string name="choose">Kiezen</string>
     <string name="screen_time_app">Schermtijd-app</string>
-    <string name="home_swipe_right_app">App bij naar rechts vegen</string>
     <string name="none">Geen</string>
     <string name="font">Lettertype</string>
     <string name="add_font">Lettertype toevoegen (.ttf)</string>
@@ -84,7 +72,6 @@
     <string name="font_delete_failed">Kan dit lettertype niet verwijderen. Probeer het opnieuw.</string>
     <string name="fast_scroller">Snelle scrollbalk</string>
     <string name="fast_scroller_alignment">Uitlijning snelle scrollbalk</string>
-    <string name="fast_scroller_description">Een A-Z-scrollbalk tonen in de app-lade</string>
     <string name="loading">Laden…</string>
     <string name="about_app">Over de app</string>
     <string name="about_app_description">ebb is een volledig gratis en open-source launcher. Ontworpen voor wie een opgeruimd startscherm wil, met een strakke, minimalistische interface zonder afleiding.</string>
@@ -103,8 +90,6 @@
 
     <string name="use_app_font">App-lettertype</string>
     <string name="time_format">Tijdnotatie</string>
-    <string name="twelve_hour">12-uursnotatie</string>
-    <string name="twenty_four_hour">24-uursnotatie</string>
     <string name="battery_charging">Opladen</string>
     <string name="add_to_folder">Toevoegen aan map</string>
     <string name="remove_from_folder">Verwijderen uit map</string>

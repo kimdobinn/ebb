@@ -6,12 +6,15 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -19,16 +22,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimo.launcher.ui.components.LocalBottomSheetsEnabled
 import dev.ebb.calendar.CalendarViewModel
 import dev.ebb.calendar.ui.CalendarPage
 import dev.ebb.calendar.ui.calendarBackground
+import dev.ebb.home.SpotlightLayer
+import dev.ebb.home.animateSpotlight
+import dev.ebb.ui.LocalBackdrop
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 
@@ -36,6 +46,8 @@ import kotlinx.coroutines.flow.Flow
 // the lockscreen and bouncer do, so their contents never overlap. Both drift by 1/8 of the height.
 private const val FADE_SPLIT = 0.5f
 private const val SLIDE_FRACTION = 1f / 8f
+
+private val SPOTLIGHT_BLUR = 14.dp
 
 /**
  * Home and the App Drawer as two layers of one screen, so the transition between them can follow
@@ -64,6 +76,7 @@ fun LauncherScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (drawerState.isDragging) drawerState.release(0f)
         if (calendarState.isDragging) calendarState.release(0f)
+        viewModel.closeHomeLayers()
     }
 
     // Back on Home does nothing; a launcher has nowhere to go back to.
@@ -81,6 +94,12 @@ fun LauncherScreen(
         }
     }
 
+    val spotlight = viewModel.spotlight
+    val spotlightShown = animateSpotlight(spotlight)
+    val showsSpotlight by remember { derivedStateOf { spotlight.isOpen || spotlightShown.value > 0f } }
+    BackHandler(enabled = viewModel.homeEdit.isActive) { viewModel.homeEdit.finish() }
+    BackHandler(enabled = spotlight.isOpen) { spotlight.close() }
+
     // Built just after Home is first drawn: building it when a swipe starts would drop frames.
     var calendarBuilt by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -97,9 +116,12 @@ fun LauncherScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    translationX = -calendarState.progress.coerceIn(0f, 1f) * size.width
+                    translationX = calendarState.progress.coerceIn(0f, 1f) * size.width
+                    // Home steps back out of focus behind the search.
+                    val blur = spotlightShown.value * SPOTLIGHT_BLUR.toPx()
+                    renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Clamp) else null
                 }
-                .hiddenLayer(showsCalendar)
+                .hiddenLayer(showsCalendar || showsSpotlight)
                 .observeLauncherTouches(drawerState)
                 .drawBehind {
                     drawRect(
@@ -111,6 +133,17 @@ fun LauncherScreen(
                     )
                 }
         ) {
+            val backdrop = LocalBackdrop.current
+            if (backdrop != null && !enableWallpaper) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .zIndex(-1f)
+                        // A layer of its own: drawn once, whatever moves over it.
+                        .graphicsLayer()
+                        .drawBehind { backdrop.paint(this) }
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -175,7 +208,7 @@ fun LauncherScreen(
                     .fillMaxSize()
                     .graphicsLayer {
                         translationX =
-                            (1f - calendarState.progress.coerceIn(0f, 1f)) * size.width
+                            -(1f - calendarState.progress.coerceIn(0f, 1f)) * size.width
                     }
                     .hiddenLayer(!showsCalendar)
                     .drawBehind { drawRect(background) }
@@ -188,6 +221,22 @@ fun LauncherScreen(
                     onSettingsClick = onCalendarSettingsClick
                 )
             }
+        }
+
+        if (showsSpotlight) {
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            SpotlightLayer(
+                spotlight = spotlight,
+                shown = spotlightShown,
+                results = viewModel::spotlightResults,
+                veil = when {
+                    !enableWallpaper -> MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
+                    state.lightTextOnWallpaper -> Color.Black.copy(alpha = 0.45f)
+                    else -> Color.White.copy(alpha = 0.45f)
+                },
+                autoOpen = state.autoOpenApp,
+                onLaunch = viewModel::launchApp
+            )
         }
     }
 }

@@ -105,11 +105,35 @@ object PreferenceMigrations {
         override suspend fun cleanUp() = Unit
     }
 
+    /**
+     * 0.4.0 has 16 more margin on every side. Without a chosen margin the new default brings it; a
+     * chosen one grows by the same. The mark is always written, so this runs once.
+     */
+    private val WIDER_MARGIN = object : DataMigration<Preferences> {
+        private val KEY_WIDER_MARGIN = booleanPreferencesKey("KEY_WIDER_MARGIN")
+
+        override suspend fun shouldMigrate(currentData: Preferences): Boolean =
+            !currentData.contains(KEY_WIDER_MARGIN)
+
+        override suspend fun migrate(currentData: Preferences): Preferences {
+            val preferences = currentData.toMutablePreferences()
+            currentData[Prefs.screenMargin.key]?.let {
+                preferences[Prefs.screenMargin.key] =
+                    (it + 16).coerceIn(Constants.SCREEN_MARGIN_RANGE)
+            }
+            preferences[KEY_WIDER_MARGIN] = true
+            return preferences.toPreferences()
+        }
+
+        override suspend fun cleanUp() = Unit
+    }
+
     /** Every preference migration, in the order DataStore runs them before the first read. */
     val ALL: List<DataMigration<Preferences>> = listOf(
         DRAWER_ALIGNMENT,
         TIME_FORMAT,
         DRAWER_APP_SIZE,
-        BLACK_THEME
+        BLACK_THEME,
+        WIDER_MARGIN
     )
 }

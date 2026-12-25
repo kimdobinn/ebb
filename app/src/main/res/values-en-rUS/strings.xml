@@ -10,7 +10,6 @@
     <string name="favourite_apps">Favorite Apps</string>
     <string name="hidden_apps">Hidden Apps</string>
     <string name="hidden_apps_long_press_hint">Long-press an app to launch it.</string>
-    <string name="customisation">Customization</string>
     <string name="set_default_launcher">Set Default Launcher</string>
     <string name="settings">Settings</string>
     <string name="choose_minimo_as_your_default_launcher">Choose ebb as your default launcher</string>
@@ -24,9 +23,6 @@
     <string name="system">System</string>
     <string name="dark">Dark</string>
     <string name="light">Light</string>
-    <string name="theme_selector_description">Theme: %1$s</string>
-    <string name="theme_menu_expanded">Expanded</string>
-    <string name="theme_menu_collapsed">Collapsed</string>
     <string name="remove_favourite">Remove Favorite</string>
     <string name="add_favourite">Add Favorite</string>
     <string name="rename">Rename</string>
@@ -35,8 +31,6 @@
     <string name="app_info">App Info</string>
     <string name="uninstall">Uninstall</string>
     <string name="show_keyboard">Show Keyboard</string>
-    <string name="show_keyboard_when_the_drawer_is_opened">Show keyboard when the drawer is opened</string>
-    <string name="sample_app">Sample App</string>
     <string name="show_home_clock">Show Home Clock</string>
     <string name="dismiss">Dismiss</string>
 
@@ -45,11 +39,9 @@
     <string name="favourites_only">Favorites only</string>
     <string name="hidden_only">Hidden only</string>
     <string name="show_hidden_apps">Show Hidden Apps</string>
-    <string name="show_hidden_apps_in_the_search_result_of_the_app_drawer">Show hidden apps in the search result of the app drawer</string>
     <string name="black_theme">Black Theme</string>
     <string name="applied_only_when_the_app_theme_is_in_dark_mode">Applied only when the app theme is in dark mode</string>
     <string name="auto_open_app">Auto Open App</string>
-    <string name="automatically_open_the_app_if_it_is_the_only_search_result">Automatically open the app if it is the only search result</string>
 
     <string name="rename_app">Rename App</string>
     <string name="app_name_label">App Name</string>
@@ -60,17 +52,13 @@
     <string name="display_a_notification_dot_on_the_home_screen_apps">Display a notification dot on home screen apps</string>
     <string name="search_app">Search app</string>
     <string name="get_started">Get Started</string>
-    <string name="reorder_favourites">Reorder Favorites</string>
     <string name="minimo_settings">ebb Settings</string>
     <string name="show_screen_time">Show Screen Time</string>
-    <string name="show_screen_time_description">Show daily screen time widget on the home screen</string>
     <string name="app_usage_access">App Usage Access</string>
     <string name="app_usage_access_description">To display the screen time widget on the home screen, you need to provide App Usage access.</string>
     <string name="select_app">Select App</string>
     <string name="default_app">Default</string>
-    <string name="choose">Choose</string>
     <string name="screen_time_app">Screen Time App</string>
-    <string name="home_swipe_right_app">Home Swipe Right App</string>
     <string name="none">None</string>
     <string name="font">Font</string>
     <string name="add_font">Add font (.ttf)</string>
@@ -84,7 +72,6 @@
     <string name="font_delete_failed">Could not delete this font. Try again.</string>
     <string name="fast_scroller">Fast Scroller</string>
     <string name="fast_scroller_alignment">Fast Scroller Alignment</string>
-    <string name="fast_scroller_description">Show an A-Z fast scroller on the app drawer</string>
     <string name="loading">Loading…</string>
     <string name="about_app">About App</string>
     <string name="about_app_description">ebb is a completely free and open-source launcher. Designed for those who want to de-clutter their home screen, it offers a clean, minimalist interface without distractions.</string>
@@ -103,8 +90,6 @@
 
     <string name="use_app_font">App Font</string>
     <string name="time_format">Time Format</string>
-    <string name="twelve_hour">12-Hour</string>
-    <string name="twenty_four_hour">24-Hour</string>
     <string name="battery_charging">Charging</string>
     <string name="add_to_folder">Add To Folder</string>
     <string name="remove_from_folder">Remove From Folder</string>

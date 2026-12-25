@@ -1,144 +1,49 @@
 package com.minimo.launcher.ui.settings.about
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.minimo.launcher.BuildConfig
 import com.minimo.launcher.R
-import com.minimo.launcher.ui.settings.customisation.components.SettingsItem
-import com.minimo.launcher.ui.theme.Dimens
 import com.minimo.launcher.utils.openGithubLink
 import com.minimo.launcher.utils.openMinimoLink
+import dev.ebb.ui.SettingsNote
+import dev.ebb.ui.SettingsPage
+import dev.ebb.ui.SettingsRow
+import dev.ebb.ui.SettingsSection
+import dev.ebb.ui.SettingsSpacing
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AboutAppScreen(
-    onBackClick: () -> Unit
-) {
+fun AboutAppScreen(onBackClick: () -> Unit) {
     val context = LocalContext.current
 
-    val licence = remember {
-        context.resources.openRawResource(R.raw.licence).bufferedReader().use { it.readText() }
+    @Composable
+    fun text(file: Int): String = remember(file) {
+        context.resources.openRawResource(file).bufferedReader().use { it.readText() }
     }
-    val versionName = BuildConfig.VERSION_NAME
-    val versionCode = BuildConfig.VERSION_CODE
 
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(stringResource(R.string.about_app))
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = "Back"
-                        )
-                    }
-                },
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.surface
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .fillMaxSize()
-                .padding(paddingValues),
-        ) {
-            Spacer(modifier = Modifier.height(32.dp))
+    val inset = Modifier.padding(horizontal = SettingsSpacing, vertical = 8.dp)
+    SettingsPage(stringResource(R.string.app_name), onBackClick) {
+        SettingsNote("${stringResource(R.string.version)} ${BuildConfig.VERSION_NAME}", inset)
+        SettingsNote(stringResource(R.string.about_app_description), inset)
 
-            Text(
-                text = stringResource(R.string.app_name),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
+        SettingsSection(stringResource(R.string.links))
+        SettingsRow(
+            stringResource(R.string.github), modifier = Modifier.clickable(onClick = context::openGithubLink)
+        )
+        SettingsRow(
+            stringResource(R.string.based_on_minimo),
+            modifier = Modifier.clickable(onClick = context::openMinimoLink)
+        )
 
-            if (versionName.isNotEmpty()) {
-                Text(
-                    text = "${stringResource(R.string.version)} $versionName ($versionCode)",
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Text(
-                text = stringResource(R.string.about_app_description),
-                fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = Dimens.APP_HORIZONTAL_SPACING)
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            HorizontalDivider()
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Text(
-                text = stringResource(R.string.links),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = Dimens.APP_HORIZONTAL_SPACING)
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            AboutItem(
-                name = stringResource(R.string.github),
-                onClick = context::openGithubLink
-            )
-
-            AboutItem(
-                name = stringResource(R.string.based_on_minimo),
-                onClick = context::openMinimoLink
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Minimo's MIT licence asks for its notice in every copy of the app.
-            Text(
-                text = licence,
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = Dimens.APP_HORIZONTAL_SPACING)
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-        }
+        // Both licences ask for their notice in every copy of the app.
+        SettingsSection("Licences")
+        SettingsNote(text(R.raw.licence), inset)
+        SettingsNote(text(R.raw.font_licences), inset)
     }
 }
-
-// Slightly smaller than the Settings rows: this screen also shows the app's name and version.
-@Composable
-private fun AboutItem(name: String, onClick: () -> Unit) =
-    SettingsItem(name = name, onClick = onClick, fontSize = 18.sp)

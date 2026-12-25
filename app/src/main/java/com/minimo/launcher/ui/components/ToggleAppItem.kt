@@ -2,24 +2,25 @@ package com.minimo.launcher.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.minimo.launcher.ui.theme.Dimens
+import dev.ebb.ui.SettingsSpacing
+import dev.ebb.ui.SwitchMark
+import dev.ebb.ui.settingsTextSize
 
 @Composable
 fun ToggleAppItem(
@@ -31,49 +32,41 @@ fun ToggleAppItem(
     onToggleClick: () -> Unit,
     onLongClick: (() -> Unit)? = null
 ) {
-    val paddingValues = remember(badgeRes) {
-        if (badgeRes != null) {
-            PaddingValues(
-                start = 0.dp,
-                end = Dimens.APP_HORIZONTAL_SPACING,
-                top = 4.dp,
-                bottom = 4.dp
-            )
-        } else {
-            PaddingValues(horizontal = Dimens.APP_HORIZONTAL_SPACING, vertical = 4.dp)
-        }
-    }
-
+    val size = settingsTextSize()
     Row(
         modifier = modifier
             .combinedClickable(
+                role = Role.Switch,
                 onClick = onToggleClick,
                 onLongClick = onLongClick
             )
-            .padding(paddingValues),
+            .semantics { toggleableState = ToggleableState(isChecked) }
+            .padding(horizontal = SettingsSpacing, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (badgeRes != null) {
-            Icon(
-                painter = painterResource(id = badgeRes),
-                modifier = Modifier
-                    .padding(horizontal = 8.dp)
-                    .size(16.dp),
-                tint = MaterialTheme.colorScheme.onSurface,
-                contentDescription = null
+        Row(
+            Modifier
+                .weight(1f)
+                .padding(end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                modifier = Modifier.weight(1f, fill = false),
+                text = appName,
+                fontSize = size,
+                lineHeight = size * 1.25f
             )
-        }
-        Text(
-            modifier = Modifier.weight(1f),
-            text = appName,
-            fontSize = 20.sp
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Switch(
-            checked = isChecked,
-            onCheckedChange = {
-                onToggleClick()
+            if (badgeRes != null) {
+                Icon(
+                    painter = painterResource(id = badgeRes),
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    contentDescription = null
+                )
             }
-        )
+        }
+        SwitchMark(isChecked)
     }
 }

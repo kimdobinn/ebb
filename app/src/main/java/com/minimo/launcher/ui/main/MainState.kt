@@ -21,5 +21,6 @@ data class MainState(
     val dimWallpaperPercentage: Int = Constants.DEFAULT_DIM_WALLPAPER_PERCENTAGE,
     val lightTextOnWallpaper: Boolean = true,
     val customColors: CustomColors = CustomColors.Default,
-    val screenMargin: Int = Constants.DEFAULT_SCREEN_MARGIN
+    val screenMargin: Int = Constants.DEFAULT_SCREEN_MARGIN,
+    val textSize: Int = Constants.DEFAULT_HOME_TEXT_SIZE
 )

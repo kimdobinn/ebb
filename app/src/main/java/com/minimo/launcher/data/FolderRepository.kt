@@ -26,14 +26,14 @@ class FolderRepository @Inject constructor(private val database: AppDatabase) {
             database.withTransaction { LauncherCatalog(apps.getAllApps(), folders.getFolders()) }
         }
 
-    suspend fun createWithApp(name: String, app: AppInfo, isFavourite: Boolean = false) =
+    suspend fun createWithApps(name: String, apps: List<AppInfo>, isFavourite: Boolean = false) =
         database.withTransaction {
-            val current = requireUngroupedApp(app)
+            val current = apps.map { requireUngroupedApp(it) }
             val (trimmed, normalized) = validateName(name)
             val id = UUID.randomUUID().toString()
             folders.insert(FolderEntity(id, trimmed, normalized, isFavourite = isFavourite))
-            setMembership(app, id)
-            matchFolderFavourite(current, isFavourite)
+            apps.forEach { setMembership(it, id) }
+            current.forEach { matchFolderFavourite(it, isFavourite) }
         }
 
     suspend fun rename(id: String, name: String) = database.withTransaction {
@@ -42,11 +42,11 @@ class FolderRepository @Inject constructor(private val database: AppDatabase) {
         folders.rename(id, trimmed, normalized)
     }
 
-    suspend fun assign(app: AppInfo, folderId: String) = database.withTransaction {
-        val current = requireUngroupedApp(app)
+    suspend fun assign(apps: List<AppInfo>, folderId: String) = database.withTransaction {
+        val current = apps.map { requireUngroupedApp(it) }
         val folder = requireFolder(folderId)
-        setMembership(app, folderId)
-        matchFolderFavourite(current, folder.isFavourite)
+        apps.forEach { setMembership(it, folderId) }
+        current.forEach { matchFolderFavourite(it, folder.isFavourite) }
     }
 
     suspend fun remove(app: AppInfo) = database.withTransaction {

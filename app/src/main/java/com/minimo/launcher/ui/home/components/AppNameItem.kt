@@ -28,6 +28,8 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -57,8 +59,12 @@ fun AppNameItem(
     appIcon: LoadedAppIcon? = null,
     appIconSizeScale: Float = Constants.DEFAULT_APP_ICON_SIZE_PERCENT / 100f,
     appIconAlignment: AppIconAlignment = AppIconAlignment.Left,
-    // Home's apps open by sliding them to the right instead of a tap.
+    // Home's apps open by sliding them to the left instead of a tap.
     slideToOpen: Boolean = false,
+    // What holding the row does instead of opening its menu; the list itself watches for the hold.
+    onHold: (() -> Unit)? = null,
+    // Only shown: the row around it takes the touches.
+    inert: Boolean = false,
     onClick: () -> Unit,
     onToggleFavouriteClick: () -> Unit,
     onRenameClick: () -> Unit,
@@ -120,7 +126,13 @@ fun AppNameItem(
         Row(
             modifier = (if (compactTouchArea) Modifier else Modifier.fillMaxWidth())
                 .then(
-                    if (slideToOpen) {
+                    if (inert) {
+                        Modifier
+                    } else if (slideToOpen && onHold != null) {
+                        Modifier
+                            .semantics { this.onLongClick("Edit") { onHold(); true } }
+                            .slideToOpen(onOpen = onClick)
+                    } else if (slideToOpen) {
                         Modifier.slideToOpen(onLongPress = openMenu, onOpen = onClick)
                     } else {
                         Modifier.combinedClickable(

@@ -6,13 +6,15 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import dev.ebb.ui.Backdrop
 
 internal data class ThemePreset(
     val name: String,
     val background: Color,
     val foreground: Color,
     val accent: Color,
-    val dark: Boolean
+    val dark: Boolean,
+    val backdrop: Backdrop? = null
 ) {
     val colorScheme: ColorScheme = presetColorScheme(background, foreground, accent, dark)
 }

@@ -12,56 +12,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.AndroidFont
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontLoadingStrategy
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import com.minimo.launcher.R
 import com.minimo.launcher.data.CustomFonts
+import dev.ebb.ui.EbbFonts
+import dev.ebb.ui.ebbFontFamily
 
-val AvailableFonts = listOf("DynaPuff", "Inter", "Lexend", "Nunito", "Poppins")
-
-val InterFontFamily by lazy {
-    FontFamily(
-        Font(R.font.inter_regular, FontWeight.Normal),
-        Font(R.font.inter_semibold, FontWeight.SemiBold),
-        Font(R.font.inter_bold, FontWeight.Bold)
-    )
-}
-
-val LexendFontFamily by lazy {
-    FontFamily(
-        Font(R.font.lexend_regular, FontWeight.Normal),
-        Font(R.font.lexend_semibold, FontWeight.SemiBold),
-        Font(R.font.lexend_bold, FontWeight.Bold)
-    )
-}
-
-val PoppinsFontFamily by lazy {
-    FontFamily(
-        Font(R.font.poppins_regular, FontWeight.Normal),
-        Font(R.font.poppins_semibold, FontWeight.SemiBold),
-        Font(R.font.poppins_bold, FontWeight.Bold)
-    )
-}
-
-val DynaPuffFontFamily by lazy {
-    FontFamily(
-        Font(R.font.dynapuff_regular, FontWeight.Normal),
-        Font(R.font.dynapuff_semibold, FontWeight.SemiBold),
-        Font(R.font.dynapuff_bold, FontWeight.Bold)
-    )
-}
-
-val NunitoFontFamily by lazy {
-    FontFamily(
-        Font(R.font.nunito_regular, FontWeight.Normal),
-        Font(R.font.nunito_semibold, FontWeight.SemiBold),
-        Font(R.font.nunito_bold, FontWeight.Bold)
-    )
-}
+val AvailableFonts = EbbFonts.map { it.name }
 
 fun getTypographyForFont(fontFamily: FontFamily?): Typography {
     return if (fontFamily != null) {
@@ -89,13 +49,7 @@ fun getTypographyForFont(fontFamily: FontFamily?): Typography {
 
 @Composable
 fun rememberFontFamily(fontName: String): FontFamily? {
-    when (fontName) {
-        "Inter" -> return InterFontFamily
-        "Lexend" -> return LexendFontFamily
-        "Poppins" -> return PoppinsFontFamily
-        "DynaPuff" -> return DynaPuffFontFamily
-        "Nunito" -> return NunitoFontFamily
-    }
+    ebbFontFamily(fontName)?.let { return it }
     if (!CustomFonts.isCustom(fontName)) return null
 
     val context = LocalContext.current.applicationContext

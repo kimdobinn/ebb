@@ -10,7 +10,6 @@
     <string name="favourite_apps">Gunsteling-apps</string>
     <string name="hidden_apps">Versteekte apps</string>
     <string name="hidden_apps_long_press_hint">Druk en hou \'n app om dit oop te maak.</string>
-    <string name="customisation">Pasmaak</string>
     <string name="set_default_launcher">Stel as verstek-lanseerder</string>
     <string name="settings">Instellings</string>
     <string name="choose_minimo_as_your_default_launcher">Kies ebb as jou verstek-lanseerder</string>
@@ -24,9 +23,6 @@
     <string name="system">Stelsel</string>
     <string name="dark">Donker</string>
     <string name="light">Lig</string>
-    <string name="theme_selector_description">Tema: %1$s</string>
-    <string name="theme_menu_expanded">Uitgevou</string>
-    <string name="theme_menu_collapsed">Ingevou</string>
     <string name="remove_favourite">Verwyder gunsteling</string>
     <string name="add_favourite">Voeg gunsteling by</string>
     <string name="rename">Hernoem</string>
@@ -35,8 +31,6 @@
     <string name="app_info">Appinligting</string>
     <string name="uninstall">Deïnstalleer</string>
     <string name="show_keyboard">Wys sleutelbord</string>
-    <string name="show_keyboard_when_the_drawer_is_opened">Wys die sleutelbord wanneer die applaai oopgemaak word</string>
-    <string name="sample_app">Voorbeeld-app</string>
     <string name="show_home_clock">Wys horlosie op tuisskerm</string>
     <string name="dismiss">Maak toe</string>
 
@@ -45,11 +39,9 @@
     <string name="favourites_only">Net gunstelinge</string>
     <string name="hidden_only">Net versteekte</string>
     <string name="show_hidden_apps">Wys versteekte apps</string>
-    <string name="show_hidden_apps_in_the_search_result_of_the_app_drawer">Wys versteekte apps in die soekresultate van die applaai</string>
     <string name="black_theme">Swart tema</string>
     <string name="applied_only_when_the_app_theme_is_in_dark_mode">Word net toegepas wanneer die app-tema in donkermodus is</string>
     <string name="auto_open_app">Maak app outomaties oop</string>
-    <string name="automatically_open_the_app_if_it_is_the_only_search_result">Maak die app outomaties oop as dit die enigste soekresultaat is</string>
 
     <string name="rename_app">Hernoem app</string>
     <string name="app_name_label">Appnaam</string>
@@ -60,17 +52,13 @@
     <string name="display_a_notification_dot_on_the_home_screen_apps">Wys \'n kennisgewingkol op tuisskerm-apps</string>
     <string name="search_app">Soek app</string>
     <string name="get_started">Begin</string>
-    <string name="reorder_favourites">Herrangskik gunstelinge</string>
     <string name="minimo_settings">ebb-instellings</string>
     <string name="show_screen_time">Wys skermtyd</string>
-    <string name="show_screen_time_description">Wys die daaglikse skermtyd-legstuk op die tuisskerm</string>
     <string name="app_usage_access">Gebruikstoegang</string>
     <string name="app_usage_access_description">Om die skermtyd-legstuk op die tuisskerm te wys, moet jy gebruikstoegang gee.</string>
     <string name="select_app">Kies app</string>
     <string name="default_app">Verstek</string>
-    <string name="choose">Kies</string>
     <string name="screen_time_app">Skermtyd-app</string>
-    <string name="home_swipe_right_app">App vir swiep regs op tuisskerm</string>
     <string name="none">Geen</string>
     <string name="font">Lettertipe</string>
     <string name="add_font">Voeg lettertipe by (.ttf)</string>
@@ -84,7 +72,6 @@
     <string name="font_delete_failed">Kon nie hierdie lettertipe uitvee nie. Probeer weer.</string>
     <string name="fast_scroller">Vinnige rolbalk</string>
     <string name="fast_scroller_alignment">Belyning van vinnige rolbalk</string>
-    <string name="fast_scroller_description">Wys \'n A-Z vinnige rolbalk in die applaai</string>
     <string name="loading">Laai tans…</string>
     <string name="about_app">Oor die app</string>
     <string name="about_app_description">ebb is \'n heeltemal gratis oopbron-lanseerder. Ontwerp vir diegene wat hul tuisskerm wil opruim, bied dit \'n skoon, minimalistiese koppelvlak sonder afleidings.</string>
@@ -103,8 +90,6 @@
 
     <string name="use_app_font">App-lettertipe</string>
     <string name="time_format">Tydformaat</string>
-    <string name="twelve_hour">12-uur</string>
-    <string name="twenty_four_hour">24-uur</string>
     <string name="battery_charging">Laai tans</string>
     <string name="add_to_folder">Voeg by vouer</string>
     <string name="remove_from_folder">Verwyder uit vouer</string>

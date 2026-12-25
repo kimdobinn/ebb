@@ -2,6 +2,7 @@ package com.minimo.launcher.ui.home.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -39,10 +40,10 @@ fun SearchItem(
     wallpaperTextShadow: Shadow? = null,
     enabled: Boolean = true
 ) {
-    // A search bar with a background uses the theme's text colors even over wallpaper.
-    val wallpaperTextColor = if (searchBarBackground) null else wallpaperContentColor
+    val wallpaperTextColor = wallpaperContentColor
     val containerColor = if (searchBarBackground) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
+        if (wallpaperTextColor != null) wallpaperTextColor.copy(alpha = 0.18f)
+        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)
     } else {
         Color.Transparent
     }
@@ -64,15 +65,21 @@ fun SearchItem(
             focusedTextColor = wallpaperTextColor,
             unfocusedTextColor = wallpaperTextColor,
             cursorColor = wallpaperTextColor,
-            focusedBorderColor = wallpaperTextColor,
-            unfocusedBorderColor = wallpaperTextColor.copy(alpha = 0.7f),
+            focusedContainerColor = containerColor,
+            unfocusedContainerColor = containerColor,
+            focusedBorderColor = if (searchBarBackground) Color.Transparent else wallpaperTextColor,
+            unfocusedBorderColor = if (searchBarBackground) Color.Transparent
+            else wallpaperTextColor.copy(alpha = 0.7f),
             focusedPlaceholderColor = wallpaperTextColor.copy(alpha = 0.7f),
             unfocusedPlaceholderColor = wallpaperTextColor.copy(alpha = 0.7f)
         )
     } else {
         OutlinedTextFieldDefaults.colors(
             focusedContainerColor = containerColor,
-            unfocusedContainerColor = containerColor
+            unfocusedContainerColor = containerColor,
+            // With a background it needs no outline.
+            focusedBorderColor = if (searchBarBackground) Color.Transparent else Color.Unspecified,
+            unfocusedBorderColor = if (searchBarBackground) Color.Transparent else Color.Unspecified
         )
     }
 
@@ -94,7 +101,7 @@ fun SearchItem(
             .padding(start = startPadding, end = endPadding)
             .then(if (enabled) Modifier else Modifier.clearAndSetSemantics {}),
         lineLimits = TextFieldLineLimits.SingleLine,
-        shape = searchBarShape(searchBarBorderPercent),
+        shape = if (searchBarBackground) CircleShape else searchBarShape(searchBarBorderPercent),
         textStyle = textStyle,
         // Keep the display-only preview identical to an unfocused, enabled search bar.
         colors = if (enabled) textFieldColors else textFieldColors.copy(

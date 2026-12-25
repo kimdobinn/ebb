@@ -34,7 +34,7 @@ private const val TOUCH_GRACE_MILLIS = 150L
 private const val SHADE_DRAG_FRACTION = 0.8f
 private const val SHADE_FLING_VELOCITY = 1000f
 
-// A Home swipe to the right launches its app once dragged this fraction of the screen width.
+// A Home swipe to the left launches its app once dragged this fraction of the screen width.
 private const val HORIZONTAL_SWIPE_FRACTION = 0.15f
 
 /**
@@ -104,43 +104,50 @@ fun rememberDrawerSwipeConnection(
 }
 
 /**
- * Home's sideways swipes: to the left pulls the calendar in with the finger, to the right runs
- * [onSwipeRight]. Keep that stable (e.g. a function reference): a new one restarts the detection.
+ * Home's sideways swipes: to the right pulls the calendar in with the finger, to the left runs
+ * [onSwipeLeft]. Keep that stable (e.g. a function reference): a new one restarts the detection.
+ * The state counts opening as a negative distance, so everything it is given is turned around.
  */
-fun Modifier.homeSideSwipes(calendarState: LauncherDrawerState, onSwipeRight: () -> Unit): Modifier =
-    pointerInput(calendarState, onSwipeRight) {
+fun Modifier.homeSideSwipes(
+    calendarState: LauncherDrawerState,
+    // Asked on every move. Taking the modifier away instead would cut off the touch under it.
+    enabled: () -> Boolean,
+    onSwipeLeft: () -> Unit
+): Modifier =
+    pointerInput(calendarState, onSwipeLeft) {
         // Home moves with the finger, so the speed is measured from the distances, not from
         // positions on Home.
         val tracker = VelocityTracker()
         var dragged = 0f
-        var dragRight = 0f
+        var dragLeft = 0f
         detectHorizontalDragGestures(
             onDragStart = {
                 dragged = 0f
-                dragRight = 0f
+                dragLeft = 0f
                 tracker.resetTracking()
             },
             onDragEnd = {
                 if (calendarState.isDragging) {
-                    calendarState.release(tracker.calculateVelocity().x)
-                } else if (dragRight > size.width * HORIZONTAL_SWIPE_FRACTION) {
-                    onSwipeRight()
+                    calendarState.release(-tracker.calculateVelocity().x)
+                } else if (dragLeft > size.width * HORIZONTAL_SWIPE_FRACTION) {
+                    onSwipeLeft()
                 }
             },
             onDragCancel = { calendarState.release(0f) },
-            onHorizontalDrag = { change, amount ->
+            onHorizontalDrag = drag@{ change, amount ->
+                if (!enabled()) return@drag
                 dragged += amount
                 tracker.addPosition(change.uptimeMillis, Offset(dragged, 0f))
-                if (calendarState.isDragging || (dragRight <= 0f && amount < 0f)) {
-                    calendarState.dragBy(amount)
+                if (calendarState.isDragging || (dragLeft <= 0f && amount > 0f)) {
+                    calendarState.dragBy(-amount)
                 } else {
-                    dragRight += amount
+                    dragLeft -= amount
                 }
             }
         )
     }
 
-/** The calendar's own swipe, which pushes it back to the right. */
+/** The calendar's own swipe, which pushes it back to the left. */
 fun Modifier.calendarSideSwipes(calendarState: LauncherDrawerState): Modifier =
     pointerInput(calendarState) {
         // Measured as on Home: the page moves with the finger too.
@@ -151,12 +158,12 @@ fun Modifier.calendarSideSwipes(calendarState: LauncherDrawerState): Modifier =
                 dragged = 0f
                 tracker.resetTracking()
             },
-            onDragEnd = { calendarState.release(tracker.calculateVelocity().x) },
+            onDragEnd = { calendarState.release(-tracker.calculateVelocity().x) },
             onDragCancel = { calendarState.release(0f) },
             onHorizontalDrag = { change, amount ->
                 dragged += amount
                 tracker.addPosition(change.uptimeMillis, Offset(dragged, 0f))
-                calendarState.dragBy(amount)
+                calendarState.dragBy(-amount)
             }
         )
     }

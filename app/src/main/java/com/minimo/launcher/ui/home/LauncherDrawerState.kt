@@ -80,10 +80,6 @@ class LauncherDrawerState internal constructor(
 
     val isOpen: Boolean get() = target == 1f
 
-    /** Opened to type a search: the keyboard comes up whatever the setting says. */
-    var isSearchRequested by mutableStateOf(false)
-        private set
-
     /** Which screen is in front: the one that owns input, system bar colours and the wallpaper. */
     val showsDrawer by derivedStateOf { progressState.floatValue >= 0.5f }
 
@@ -152,11 +148,6 @@ class LauncherDrawerState internal constructor(
 
     fun open() = settleTo(1f, 0f)
 
-    fun openSearch() {
-        isSearchRequested = true
-        open()
-    }
-
     fun close() = settleTo(0f, 0f)
 
     /** Shows the drawer open at once, with no animation. */
@@ -217,7 +208,6 @@ class LauncherDrawerState internal constructor(
 
     private fun onSettled(value: Float) {
         if (value != 0f || !openedSinceClosed) return
-        isSearchRequested = false
         openedSinceClosed = false
         onClosed()
         session++
@@ -238,7 +228,7 @@ fun rememberLauncherDrawerState(onClosed: () -> Unit): LauncherDrawerState {
     return rememberSwipeState(height * SWIPE_DISTANCE_FRACTION, onClosed)
 }
 
-/** The calendar page, which slides in from the right: the same state, dragged sideways. */
+/** The calendar page, which slides in from the left: the same state, dragged sideways. */
 @Composable
 fun rememberCalendarPageState(): LauncherDrawerState =
     rememberSwipeState(LocalWindowInfo.current.containerSize.width.toFloat(), onClosed = {})

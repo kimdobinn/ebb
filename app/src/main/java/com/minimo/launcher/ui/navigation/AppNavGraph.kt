@@ -16,7 +16,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.minimo.launcher.ui.favourite_apps.FavouriteAppsScreen
-import com.minimo.launcher.ui.favourite_apps.reorder_apps.ReorderAppsScreen
 import com.minimo.launcher.ui.hidden_apps.HiddenAppsScreen
 import com.minimo.launcher.ui.home.HomeViewModel
 import com.minimo.launcher.ui.home.LauncherDrawerState
@@ -24,23 +23,30 @@ import com.minimo.launcher.ui.home.LauncherScreen
 import com.minimo.launcher.ui.intro.IntroScreen
 import com.minimo.launcher.ui.launch.LaunchScreen
 import com.minimo.launcher.ui.screen_time.ScreenTimeScreen
-import com.minimo.launcher.ui.settings.SettingsScreen
 import com.minimo.launcher.ui.settings.about.AboutAppScreen
-import com.minimo.launcher.ui.settings.customisation.CustomisationScreen
 import com.minimo.launcher.ui.theme.LocalScreenMargin
 import dev.ebb.calendar.CalendarViewModel
 import dev.ebb.calendar.ui.CalendarSettingsScreen
+import dev.ebb.settings.AppListSettings
+import dev.ebb.settings.AppearanceScreen
+import dev.ebb.settings.FontScreen
+import dev.ebb.settings.HomeScreenSettings
+import dev.ebb.settings.SettingsScreen
+import dev.ebb.settings.ThemeScreen
 
 object Routes {
     const val LAUNCH = "LAUNCH"
     const val INTRO = "INTRO"
     const val HOME = "HOME"
     const val SETTINGS = "SETTINGS"
-    const val SETTINGS_CUSTOMISATION = "SETTINGS_CUSTOMISATION"
+    const val SETTINGS_APPEARANCE = "SETTINGS_APPEARANCE"
+    const val SETTINGS_THEME = "SETTINGS_THEME"
+    const val SETTINGS_FONT = "SETTINGS_FONT"
+    const val SETTINGS_HOME_SCREEN = "SETTINGS_HOME_SCREEN"
+    const val SETTINGS_APP_LIST = "SETTINGS_APP_LIST"
     const val SETTINGS_CALENDAR = "SETTINGS_CALENDAR"
     const val HIDDEN_APPS = "HIDDEN_APPS"
     const val FAVOURITE_APPS = "FAVOURITE_APPS"
-    const val SETTINGS_REORDER_APPS = "SETTINGS_REORDER_APPS"
     const val ABOUT_APP = "ABOUT_APP"
     const val SCREEN_TIME = "SCREEN_TIME"
 }
@@ -147,9 +153,9 @@ fun AppNavGraph(
                     navController.popBackStack(Routes.HOME, inclusive = false)
                     if (openedFromDrawer) drawerState.snapOpen() else drawerState.open()
                 },
-                onCustomisationClick = {
-                    navController.navigate(Routes.SETTINGS_CUSTOMISATION)
-                },
+                onAppearanceClick = { navController.navigate(Routes.SETTINGS_APPEARANCE) },
+                onHomeScreenClick = { navController.navigate(Routes.SETTINGS_HOME_SCREEN) },
+                onAppListClick = { navController.navigate(Routes.SETTINGS_APP_LIST) },
                 onCalendarClick = openCalendarSettings,
                 onFavouriteAppsClick = {
                     navController.navigate(Routes.FAVOURITE_APPS)
@@ -170,11 +176,25 @@ fun AppNavGraph(
                 onBackClick = onBackPressed
             )
         }
-        screen(route = Routes.SETTINGS_CUSTOMISATION) {
-            CustomisationScreen(
+        screen(route = Routes.SETTINGS_APPEARANCE) {
+            AppearanceScreen(
                 viewModel = hiltViewModel(it),
-                onBackClick = onBackPressed
+                onBackClick = onBackPressed,
+                onThemeClick = { navController.navigate(Routes.SETTINGS_THEME) },
+                onFontClick = { navController.navigate(Routes.SETTINGS_FONT) }
             )
+        }
+        screen(route = Routes.SETTINGS_THEME) {
+            ThemeScreen(viewModel = hiltViewModel(it), onBackClick = onBackPressed)
+        }
+        screen(route = Routes.SETTINGS_FONT) {
+            FontScreen(viewModel = hiltViewModel(it), onBackClick = onBackPressed)
+        }
+        screen(route = Routes.SETTINGS_HOME_SCREEN) {
+            HomeScreenSettings(viewModel = hiltViewModel(it), onBackClick = onBackPressed)
+        }
+        screen(route = Routes.SETTINGS_APP_LIST) {
+            AppListSettings(viewModel = hiltViewModel(it), onBackClick = onBackPressed)
         }
         screen(route = Routes.SETTINGS_CALENDAR) {
             CalendarSettingsScreen(
@@ -184,15 +204,6 @@ fun AppNavGraph(
         }
         screen(route = Routes.FAVOURITE_APPS) {
             FavouriteAppsScreen(
-                viewModel = hiltViewModel(it),
-                onBackClick = onBackPressed,
-                onReorderClick = {
-                    navController.navigate(Routes.SETTINGS_REORDER_APPS)
-                }
-            )
-        }
-        screen(route = Routes.SETTINGS_REORDER_APPS) {
-            ReorderAppsScreen(
                 viewModel = hiltViewModel(it),
                 onBackClick = onBackPressed,
             )

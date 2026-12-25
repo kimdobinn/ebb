@@ -67,6 +67,7 @@ class CustomisationViewModel @Inject constructor(
                         blackTheme = main.blackTheme,
                         fontPreference = main.fontPreference,
                         textSize = home.homeTextSize.toFloat(),
+                        clockSize = home.homeTimeTextSize ?: Constants.DEFAULT_HOME_TIME_TEXT_SIZE,
                         customColors = main.customColors,
                         screenMargin = main.screenMargin,
                         showWallpaper = main.enableWallpaper,
@@ -81,7 +82,7 @@ class CustomisationViewModel @Inject constructor(
                         screenTimeOpensDetails =
                             home.screenTimeAppPreference == Constants.SCREEN_TIME_DETAILS_TARGET,
                         notificationDot = prefs.notificationDot,
-                        swipeRightAppName = appNames[home.swipeRightAppPreference].orEmpty(),
+                        swipeLeftAppName = appNames[home.swipeLeftAppPreference].orEmpty(),
                         enableFastScroller = home.enableFastScroller,
                         fastScrollerAlignment = home.fastScrollerAlignment,
                         autoOpenKeyboardAllApps = home.autoOpenKeyboardAllApps,
@@ -101,7 +102,7 @@ class CustomisationViewModel @Inject constructor(
     private suspend fun resolveAppNames(home: HomePreferences): Map<String, String> {
         val targets = listOf(
             home.screenTimeAppPreference,
-            home.swipeRightAppPreference
+            home.swipeLeftAppPreference
         ).filterTo(mutableSetOf()) {
             it.isNotBlank() && it != Constants.SCREEN_TIME_DETAILS_TARGET
         }
@@ -142,6 +143,7 @@ class CustomisationViewModel @Inject constructor(
 
     fun onThemeModeChanged(mode: ThemeMode) = save(Prefs.themeMode, mode)
     fun onCustomColorsChanged(colors: CustomColors) = save(Prefs.customColors, colors)
+    fun onClockSizeChanged(size: Int) = save(Prefs.homeTimeTextSize, size)
     fun onScreenMarginChanged(margin: Int) = save(Prefs.screenMargin, margin)
     fun onToggleStopwatch() = save(Prefs.showStopwatch, !_state.value.showStopwatch)
     fun onFontPreferenceChanged(font: String) = save(Prefs.fontPreference, font)
@@ -246,7 +248,7 @@ class CustomisationViewModel @Inject constructor(
 
     fun onToggleNotificationDot() = save(Prefs.notificationDot, !_state.value.notificationDot)
     fun onNotificationPermissionNotGrantedOnStarted() = save(Prefs.notificationDot, false)
-    fun onSwipeRightAppChanged(appData: String) = save(Prefs.swipeRightApp, appData)
+    fun onSwipeLeftAppChanged(appData: String) = save(Prefs.swipeLeftApp, appData)
     fun onToggleFastScroller() = save(Prefs.enableFastScroller, !_state.value.enableFastScroller)
     fun onFastScrollerAlignmentChanged(alignment: FastScrollerAlignment) =
         save(Prefs.fastScrollerAlignment, alignment)

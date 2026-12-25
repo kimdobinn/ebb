@@ -78,7 +78,7 @@ data class HomeScreenState(
     val batteryAppPreference: String = "",
     val calendarAppPreference: String = "",
     val screenTimeAppPreference: String = "",
-    val swipeRightAppPreference: String = "",
+    val swipeLeftAppPreference: String = "",
     val minimoSettingsPosition: MinimoSettingsPosition = MinimoSettingsPosition.Auto,
     val enableFastScroller: Boolean = false,
     val fastScrollerAlignment: FastScrollerAlignment = FastScrollerAlignment.Right,

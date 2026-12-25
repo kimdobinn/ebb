@@ -10,7 +10,6 @@
     <string name="favourite_apps">Lieblings-Apps</string>
     <string name="hidden_apps">Versteckte Apps</string>
     <string name="hidden_apps_long_press_hint">Halte eine App gedrückt, um sie zu starten.</string>
-    <string name="customisation">Anpassung</string>
     <string name="set_default_launcher">Als Standard-Launcher festlegen</string>
     <string name="settings">Einstellungen</string>
     <string name="choose_minimo_as_your_default_launcher">ebb als Standard-Launcher auswählen</string>
@@ -24,9 +23,6 @@
     <string name="system">System</string>
     <string name="dark">Dunkel</string>
     <string name="light">Hell</string>
-    <string name="theme_selector_description">Design: %1$s</string>
-    <string name="theme_menu_expanded">Ausgeklappt</string>
-    <string name="theme_menu_collapsed">Eingeklappt</string>
     <string name="remove_favourite">Aus Favoriten entfernen</string>
     <string name="add_favourite">Zu Favoriten hinzufügen</string>
     <string name="rename">Umbenennen</string>
@@ -35,8 +31,6 @@
     <string name="app_info">App-Info</string>
     <string name="uninstall">Deinstallieren</string>
     <string name="show_keyboard">Tastatur anzeigen</string>
-    <string name="show_keyboard_when_the_drawer_is_opened">Tastatur anzeigen, wenn die App-Schublade geöffnet wird</string>
-    <string name="sample_app">Beispiel-App</string>
     <string name="show_home_clock">Uhr auf dem Startbildschirm anzeigen</string>
     <string name="dismiss">Schließen</string>
 
@@ -45,11 +39,9 @@
     <string name="favourites_only">Nur Favoriten</string>
     <string name="hidden_only">Nur ausgeblendete</string>
     <string name="show_hidden_apps">Ausgeblendete Apps anzeigen</string>
-    <string name="show_hidden_apps_in_the_search_result_of_the_app_drawer">Ausgeblendete Apps in den Suchergebnissen der App-Schublade anzeigen</string>
     <string name="black_theme">Schwarzes Design</string>
     <string name="applied_only_when_the_app_theme_is_in_dark_mode">Wird nur angewendet, wenn das App-Design im Dunkelmodus ist</string>
     <string name="auto_open_app">App automatisch öffnen</string>
-    <string name="automatically_open_the_app_if_it_is_the_only_search_result">App automatisch öffnen, wenn sie das einzige Suchergebnis ist</string>
 
     <string name="rename_app">App umbenennen</string>
     <string name="app_name_label">App-Name</string>
@@ -60,17 +52,13 @@
     <string name="display_a_notification_dot_on_the_home_screen_apps">Einen Benachrichtigungspunkt auf den Start-Apps anzeigen</string>
     <string name="search_app">App suchen</string>
     <string name="get_started">Loslegen</string>
-    <string name="reorder_favourites">Favoriten neu anordnen</string>
     <string name="minimo_settings">ebb-Einstellungen</string>
     <string name="show_screen_time">Bildschirmzeit anzeigen</string>
-    <string name="show_screen_time_description">Tägliches Bildschirmzeit-Widget auf dem Startbildschirm anzeigen</string>
     <string name="app_usage_access">App-Nutzungszugriff</string>
     <string name="app_usage_access_description">Um das Bildschirmzeit-Widget auf dem Startbildschirm anzuzeigen, müssen Sie den App-Nutzungszugriff gewähren.</string>
     <string name="select_app">App auswählen</string>
     <string name="default_app">Standard</string>
-    <string name="choose">Auswählen</string>
     <string name="screen_time_app">Bildschirmzeit-App</string>
-    <string name="home_swipe_right_app">App beim Wischen nach rechts</string>
     <string name="none">Keine</string>
     <string name="font">Schriftart</string>
     <string name="add_font">Schriftart hinzufügen (.ttf)</string>
@@ -84,7 +72,6 @@
     <string name="font_delete_failed">Diese Schriftart konnte nicht gelöscht werden. Versuche es erneut.</string>
     <string name="fast_scroller">Schnellscroller</string>
     <string name="fast_scroller_alignment">Schnellscroller-Ausrichtung</string>
-    <string name="fast_scroller_description">Zeige einen A-Z-Schnellscroller in der App-Schublade</string>
     <string name="loading">Wird geladen…</string>
     <string name="about_app">Über die App</string>
     <string name="about_app_description">ebb ist ein komplett kostenloser und Open-Source-Launcher. Entwickelt für diejenigen, die ihren Startbildschirm aufräumen möchten, bietet er eine saubere, minimalistische Benutzeroberfläche ohne Ablenkungen.</string>
@@ -103,8 +90,6 @@
 
     <string name="use_app_font">App-Schrift</string>
     <string name="time_format">Zeitformat</string>
-    <string name="twelve_hour">12-Stunden</string>
-    <string name="twenty_four_hour">24-Stunden</string>
     <string name="battery_charging">Wird geladen</string>
     <string name="add_to_folder">Zum Ordner hinzufügen</string>
     <string name="remove_from_folder">Aus Ordner entfernen</string>

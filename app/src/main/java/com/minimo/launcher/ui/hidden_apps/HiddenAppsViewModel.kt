@@ -133,19 +133,10 @@ class HiddenAppsViewModel @Inject constructor(
         }
     }
 
-    fun onToggleAppBarMorePopup() {
-        _state.update {
-            it.copy(
-                showAppBarMorePopup = !it.showAppBarMorePopup
-            )
-        }
-    }
-
     fun onToggleShowHiddenOnly() {
         val showHiddenOnly = !_state.value.showHiddenOnly
         _state.update {
             it.copy(
-                showAppBarMorePopup = false,
                 showHiddenOnly = showHiddenOnly,
                 filteredAllApps = appUtils.getAppsWithSearch(
                     searchText = it.searchText,

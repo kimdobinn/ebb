@@ -48,7 +48,8 @@ class MainViewModel @Inject constructor(
                             dimWallpaperPercentage = prefs.dimWallpaperPercentage,
                             lightTextOnWallpaper = prefs.lightTextOnWallpaper,
                             customColors = prefs.customColors ?: CustomColors.Default,
-                            screenMargin = prefs.screenMargin
+                            screenMargin = prefs.screenMargin,
+                            textSize = prefs.textSize
                         )
                     }
                 }

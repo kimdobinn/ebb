@@ -14,9 +14,11 @@ ebb is a fork of [Minimo](https://github.com/VaibhavLakhera/minimo-launcher) 1.3
 - No launch delay. Apps open straight away, and the drawer's keyboard opens without a wait.
 - No supporter page, reviews, community links or "What's New" pop-up, and no Google billing code.
 - No weather and no location permission. The internet is only used to sync the calendar, after signing in.
-- Apps on Home open by sliding them to the right. A double tap anywhere on Home opens the search.
-- A swipe to the left opens a full-screen calendar that looks and works like Glance, and syncs with it (**Sync with Glance**). Its code is in `dev.ebb.calendar`.
-- A stopwatch for the top of Home, a theme with your own colors, and a margin around every screen.
+- Apps on Home open by sliding them to the left. A double tap anywhere on Home opens a small search in the middle, like Spotlight on a Mac.
+- Holding an app on Home starts editing: drag to change the order, and choose several to remove, hide or put in a folder.
+- A swipe to the right opens a full-screen calendar that looks and works like Glance, and syncs with it (**Sync with Glance**). Its code is in `dev.ebb.calendar`.
+- A large clock and a stopwatch at the top of Home, and a margin around every screen.
+- 19 themes with a picture behind them (`Backdrop`), and 21 fonts, four of them Korean. Settings follow the theme, font and text size.
 - Far fewer settings. The rest stay at Minimo's defaults, listed in `Prefs` in `PreferenceHelper.kt`. Text size, wallpaper and app icons are each one setting for both the home screen and the drawer.
 - Its own name, icon and app ID (`dev.ebb.android`), so it installs next to Minimo.
 
