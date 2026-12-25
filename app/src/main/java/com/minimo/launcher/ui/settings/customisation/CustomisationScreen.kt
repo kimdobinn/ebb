@@ -60,7 +60,6 @@ import com.minimo.launcher.ui.settings.customisation.components.EnableNotificati
 import com.minimo.launcher.ui.settings.customisation.components.FontDropdown
 import com.minimo.launcher.ui.settings.customisation.components.IconPackDropdown
 import com.minimo.launcher.ui.settings.customisation.components.SettingsDropdownRow
-import com.minimo.launcher.ui.settings.customisation.components.SettingsItem
 import com.minimo.launcher.ui.settings.customisation.components.ThemeDropdown
 import com.minimo.launcher.ui.settings.customisation.components.TimeFormatDropdown
 import com.minimo.launcher.ui.settings.customisation.components.ToggleItem
@@ -82,8 +81,7 @@ import kotlin.math.roundToInt
 @Composable
 fun CustomisationScreen(
     viewModel: CustomisationViewModel,
-    onBackClick: () -> Unit,
-    onWeatherSettingsClick: () -> Unit
+    onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -294,27 +292,6 @@ fun CustomisationScreen(
             }
 
             Spacer(modifier = Modifier.height(4.dp))
-
-            ToggleItem(
-                title = stringResource(R.string.show_weather),
-                subtitle = stringResource(R.string.show_weather_description),
-                isChecked = state.showWeatherWidget,
-                onToggleClick = {
-                    val turningOn = !state.showWeatherWidget
-                    viewModel.onToggleShowWeatherWidget()
-                    // Without a location there is no weather: open Weather settings to set one.
-                    if (turningOn && !state.weatherHasLocation) onWeatherSettingsClick()
-                }
-            )
-
-            if (state.showWeatherWidget) {
-                Spacer(modifier = Modifier.height(12.dp))
-
-                SettingsItem(
-                    name = stringResource(R.string.weather_settings),
-                    onClick = onWeatherSettingsClick
-                )
-            }
 
             ToggleItem(
                 title = stringResource(R.string.notification_dots),

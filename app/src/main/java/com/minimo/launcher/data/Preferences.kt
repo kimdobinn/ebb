@@ -78,7 +78,6 @@ data class HomePreferences(
     val enableWallpaper: Boolean,
     val enableWallpaperOnDrawer: Boolean,
     val showScreenTimeWidget: Boolean,
-    val showWeatherWidget: Boolean,
     val lightTextOnWallpaper: Boolean,
     val clockAppPreference: String,
     val batteryAppPreference: String,
@@ -95,6 +94,5 @@ data class HomePreferences(
 data class CustomisationPreferences(
     val main: MainPreferences,
     val home: HomePreferences,
-    val notificationDot: Boolean,
-    val weatherHasLocation: Boolean
+    val notificationDot: Boolean
 )

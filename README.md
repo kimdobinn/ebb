@@ -13,6 +13,7 @@ ebb is a fork of [Minimo](https://github.com/VaibhavLakhera/minimo-launcher) 1.3
 
 - No launch delay. Apps open straight away, and the drawer's keyboard opens without a wait.
 - No supporter page, reviews, community links or "What's New" pop-up, and no Google billing code.
+- No weather, and so no internet or location permission: ebb can't go online.
 - Far fewer settings. The rest stay at Minimo's defaults, listed in `Prefs` in `PreferenceHelper.kt`. Text size, wallpaper and app icons are each one setting for both the home screen and the drawer.
 - Its own name, icon and app ID (`dev.ebb.android`), so it installs next to Minimo.
 

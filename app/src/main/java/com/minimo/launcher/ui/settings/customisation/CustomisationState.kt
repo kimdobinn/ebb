@@ -29,8 +29,6 @@ data class CustomisationState(
     val screenTimeAppName: String = "",
     // Tapping the screen time on Home opens ebb's own screen time details.
     val screenTimeOpensDetails: Boolean = false,
-    val showWeatherWidget: Boolean = false,
-    val weatherHasLocation: Boolean = false,
     val notificationDot: Boolean = false,
     val doubleTapToLock: Boolean = false,
     val swipeLeftAppName: String = "",

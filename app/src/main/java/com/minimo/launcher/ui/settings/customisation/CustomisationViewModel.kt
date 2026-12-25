@@ -76,8 +76,6 @@ class CustomisationViewModel @Inject constructor(
                         screenTimeAppName = appNames[home.screenTimeAppPreference].orEmpty(),
                         screenTimeOpensDetails =
                             home.screenTimeAppPreference == Constants.SCREEN_TIME_DETAILS_TARGET,
-                        showWeatherWidget = home.showWeatherWidget,
-                        weatherHasLocation = prefs.weatherHasLocation,
                         notificationDot = prefs.notificationDot,
                         doubleTapToLock = home.doubleTapToLock,
                         swipeLeftAppName = appNames[home.swipeLeftAppPreference].orEmpty(),
@@ -241,11 +239,6 @@ class CustomisationViewModel @Inject constructor(
     fun onScreenTimeAppChanged(appData: String) = save(Prefs.screenTimeApp, appData)
     fun onScreenTimeDetailsSelected() =
         save(Prefs.screenTimeApp, Constants.SCREEN_TIME_DETAILS_TARGET)
-
-    fun onToggleShowWeatherWidget() {
-        val enable = !_state.value.showWeatherWidget
-        viewModelScope.launch { preferenceHelper.setWeatherEnabled(enable) }
-    }
 
     fun onToggleNotificationDot() = save(Prefs.notificationDot, !_state.value.notificationDot)
     fun onNotificationPermissionNotGrantedOnStarted() = save(Prefs.notificationDot, false)

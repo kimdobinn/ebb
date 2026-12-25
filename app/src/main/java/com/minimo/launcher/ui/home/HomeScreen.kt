@@ -24,7 +24,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -45,7 +44,6 @@ import com.minimo.launcher.ui.components.rememberCurrentDateTime
 import com.minimo.launcher.ui.entities.AppInfo
 import com.minimo.launcher.ui.home.components.FolderDialogs
 import com.minimo.launcher.ui.home.components.HomeBody
-import com.minimo.launcher.ui.home.components.WeatherDetailSheet
 import com.minimo.launcher.utils.lockScreen
 import com.minimo.launcher.utils.showNotificationDrawer
 
@@ -59,24 +57,14 @@ fun HomeScreen(
     statusBarVisible: Boolean,
     navigationBarVisible: Boolean,
     onSettingsClick: () -> Unit,
-    onWeatherSettingsClick: () -> Unit,
     onScreenTimeDetailsClick: () -> Unit
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val homeLazyListState = rememberLazyListState()
     var shortcutToDelete by remember { mutableStateOf<AppInfo?>(null) }
-    var showWeatherSheet by rememberSaveable { mutableStateOf(false) }
 
-    // The weather is checked each time Home is resumed, and fetched if due: no background work.
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(state.showWeatherWidget, lifecycleOwner) {
-        if (state.showWeatherWidget) {
-            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                viewModel.refreshWeatherWhileShown()
-            }
-        }
-    }
 
     // Screen time is counted each time Home is resumed, and again when the day changes while it
     // stays shown, so it starts from 0 at midnight.
@@ -169,7 +157,6 @@ fun HomeScreen(
                     useDarkBottomSheetStatusBarIcons = useDarkBottomSheetStatusBarIcons,
                     useDarkBottomSheetNavigationBarIcons = useDarkIconsOnSurface,
                     onDeleteShortcutClick = { shortcutToDelete = it },
-                    onWeatherClick = { showWeatherSheet = true },
                     onScreenTimeDetailsClick = onScreenTimeDetailsClick
                 )
             }
@@ -196,22 +183,6 @@ fun HomeScreen(
             currentName = app.name,
             onRenameClick = viewModel::onRenameApp,
             onCancelClick = viewModel::onDismissRenameAppDialog
-        )
-    }
-
-    if (showWeatherSheet && state.showWeatherWidget) {
-        WeatherDetailSheet(
-            weatherState = viewModel.weatherState,
-            statusBarVisible = statusBarVisible,
-            navigationBarVisible = navigationBarVisible,
-            useDarkStatusBarIcons = useDarkBottomSheetStatusBarIcons,
-            useDarkNavigationBarIcons = useDarkIconsOnSurface,
-            onRefresh = viewModel::onRefreshWeather,
-            onSettingsClick = {
-                showWeatherSheet = false
-                onWeatherSettingsClick()
-            },
-            onDismiss = { showWeatherSheet = false }
         )
     }
 

@@ -49,12 +49,10 @@ fun HomeBody(
     useDarkBottomSheetStatusBarIcons: Boolean,
     useDarkBottomSheetNavigationBarIcons: Boolean,
     onDeleteShortcutClick: (AppInfo) -> Unit,
-    onWeatherClick: () -> Unit,
     onScreenTimeDetailsClick: () -> Unit
 ) {
     val context = LocalContext.current
     val iconCacheRevision by viewModel.iconCacheRevision.collectAsStateWithLifecycle()
-    val hasWeatherData by viewModel.hasWeatherData.collectAsStateWithLifecycle()
 
     fun launchPreferredApp(preference: String, fallback: () -> Unit) {
         if (!viewModel.onPreferenceAppLaunchRequest(preference)) {
@@ -107,15 +105,8 @@ fun HomeBody(
             .fillMaxSize()
             .consumeWindowInsets(paddingValues)
     ) {
-        val showScreenTime = state.showScreenTimeWidget && state.screenTimeMinutes != null
-        val showWeather = state.showWeatherWidget && hasWeatherData
-        if (
-            state.showHomeClock ||
-            state.showBatteryLevel ||
-            state.showScreenTimeWidget ||
-            // No empty header while the weather has not loaded yet.
-            showWeather
-        ) {
+        val screenTimeMinutes = state.screenTimeMinutes.takeIf { state.showScreenTimeWidget }
+        if (state.showHomeClock || state.showBatteryLevel || state.showScreenTimeWidget) {
             Column(
                 modifier = Modifier.padding(
                     horizontal = Dimens.APP_HORIZONTAL_SPACING,
@@ -153,14 +144,14 @@ fun HomeBody(
                     )
                 }
 
-                if (showScreenTime || showWeather) {
+                if (screenTimeMinutes != null) {
                     if (state.showHomeClock || state.showBatteryLevel) {
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
                     HomeInfoLine(
                         horizontalAlignment = state.homeClockAlignment,
-                        screenTimeMinutes = state.screenTimeMinutes.takeIf { showScreenTime },
+                        screenTimeMinutes = screenTimeMinutes,
                         onScreenTimeClick = {
                             if (state.screenTimeAppPreference ==
                                 Constants.SCREEN_TIME_DETAILS_TARGET
@@ -173,8 +164,6 @@ fun HomeBody(
                                 }
                             }
                         },
-                        weatherData = viewModel.weatherData.takeIf { showWeather },
-                        onWeatherClick = onWeatherClick,
                         textColor = textColor,
                         textShadow = textShadow
                     )
