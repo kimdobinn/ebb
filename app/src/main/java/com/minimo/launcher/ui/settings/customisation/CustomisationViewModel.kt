@@ -21,6 +21,7 @@ import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.FastScrollerAlignment
 import com.minimo.launcher.utils.HomeTimeFormat
 import com.minimo.launcher.utils.IconPackRepository
+import dev.ebb.home.HomeBox
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -67,6 +68,7 @@ class CustomisationViewModel @Inject constructor(
                         blackTheme = main.blackTheme,
                         fontPreference = main.fontPreference,
                         textSize = home.homeTextSize.toFloat(),
+                        homeBox = home.homeBox,
                         clockSize = home.homeTimeTextSize ?: Constants.DEFAULT_HOME_TIME_TEXT_SIZE,
                         customColors = main.customColors,
                         screenMargin = main.screenMargin,
@@ -82,7 +84,6 @@ class CustomisationViewModel @Inject constructor(
                         screenTimeOpensDetails =
                             home.screenTimeAppPreference == Constants.SCREEN_TIME_DETAILS_TARGET,
                         notificationDot = prefs.notificationDot,
-                        swipeLeftAppName = appNames[home.swipeLeftAppPreference].orEmpty(),
                         enableFastScroller = home.enableFastScroller,
                         fastScrollerAlignment = home.fastScrollerAlignment,
                         autoOpenKeyboardAllApps = home.autoOpenKeyboardAllApps,
@@ -101,8 +102,7 @@ class CustomisationViewModel @Inject constructor(
      */
     private suspend fun resolveAppNames(home: HomePreferences): Map<String, String> {
         val targets = listOf(
-            home.screenTimeAppPreference,
-            home.swipeLeftAppPreference
+            home.screenTimeAppPreference
         ).filterTo(mutableSetOf()) {
             it.isNotBlank() && it != Constants.SCREEN_TIME_DETAILS_TARGET
         }
@@ -234,6 +234,7 @@ class CustomisationViewModel @Inject constructor(
         Prefs.showAppIconInHome, Prefs.showAppIconInDrawer, !_state.value.showAppIcons
     )
 
+    fun onHomeBoxChanged(box: HomeBox) = save(Prefs.homeBox, box)
     fun onToggleBlackTheme() = save(Prefs.blackTheme, !_state.value.blackTheme)
     fun onToggleShowHomeClock() = save(Prefs.showHomeClock, !_state.value.showHomeClock)
     fun onHomeTimeFormatChanged(format: HomeTimeFormat) = save(Prefs.timeFormat, format)
@@ -248,7 +249,6 @@ class CustomisationViewModel @Inject constructor(
 
     fun onToggleNotificationDot() = save(Prefs.notificationDot, !_state.value.notificationDot)
     fun onNotificationPermissionNotGrantedOnStarted() = save(Prefs.notificationDot, false)
-    fun onSwipeLeftAppChanged(appData: String) = save(Prefs.swipeLeftApp, appData)
     fun onToggleFastScroller() = save(Prefs.enableFastScroller, !_state.value.enableFastScroller)
     fun onFastScrollerAlignmentChanged(alignment: FastScrollerAlignment) =
         save(Prefs.fastScrollerAlignment, alignment)

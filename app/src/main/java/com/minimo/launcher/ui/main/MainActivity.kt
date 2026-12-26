@@ -27,7 +27,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.minimo.launcher.ui.home.HomeViewModel
 import com.minimo.launcher.ui.home.LauncherDrawerState
-import com.minimo.launcher.ui.home.rememberCalendarPageState
+import com.minimo.launcher.ui.home.rememberSidePageState
 import com.minimo.launcher.ui.home.rememberLauncherDrawerState
 import com.minimo.launcher.ui.navigation.AppNavGraph
 import com.minimo.launcher.ui.navigation.Routes
@@ -39,6 +39,14 @@ import com.minimo.launcher.utils.HomePressedNotifier
 import dagger.hilt.android.AndroidEntryPoint
 import dev.ebb.calendar.CalendarViewModel
 import dev.ebb.calendar.parseHex
+import dev.ebb.standby.StandByViewModel
+import android.content.pm.ActivityInfo
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import javax.inject.Inject
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -53,6 +61,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
     private val homeViewModel: HomeViewModel by viewModels()
     private val calendarViewModel: CalendarViewModel by viewModels()
+    private val standbyViewModel: StandByViewModel by viewModels()
 
     // True while the launcher is off screen, e.g. behind an app launched from it.
     private var isStopped = false
@@ -61,7 +70,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        setupOrientationChangeListener()
         appsManager.registerCallback()
 
         setContent {
@@ -75,7 +83,8 @@ class MainActivity : ComponentActivity() {
             val drawerState = rememberLauncherDrawerState(
                 onClosed = homeViewModel::onAppDrawerClosed
             )
-            val calendarState = rememberCalendarPageState()
+            val calendarState = rememberSidePageState()
+            val standbyState = rememberSidePageState()
 
             val navBackStackEntry by navController.currentBackStackEntryAsState()
             val visibleEntries by navController.visibleEntries.collectAsState()
@@ -84,9 +93,21 @@ class MainActivity : ComponentActivity() {
             // Flips once, halfway through the Home to drawer swipe.
             val drawerInFront = isLauncherRoute && drawerState.showsDrawer
             val calendarInFront = isLauncherRoute && calendarState.showsDrawer
-            val isHomeScreen = isLauncherRoute && !drawerInFront && !calendarInFront
-            // The calendar syncs only while it, or its settings, can be seen.
-            val calendarShown = calendarInFront || currentRoute == Routes.SETTINGS_CALENDAR
+            val standbyInFront = isLauncherRoute && standbyState.showsDrawer
+            val isHomeScreen =
+                isLauncherRoute && !drawerInFront && !calendarInFront && !standbyInFront
+            TurnWithPhone(
+                usual = state.screenOrientation.orientation,
+                calendarState = calendarState,
+                standbyState = standbyState
+            )
+            // StandBy takes the whole screen. The bars are back before Home comes into view.
+            val fullScreen by remember {
+                derivedStateOf { standbyState.isOpen && standbyState.progress > 0.99f }
+            }
+            val barsVisible = !(isLauncherRoute && fullScreen)
+            // The calendar syncs only while something of it, or its settings, can be seen.
+            val calendarShown = calendarInFront || standbyInFront || currentRoute == Routes.SETTINGS_CALENDAR
             LifecycleResumeEffect(calendarShown) {
                 calendarViewModel.sync.setShown(calendarShown)
                 onPauseOrDispose { calendarViewModel.sync.setShown(false) }
@@ -105,15 +126,15 @@ class MainActivity : ComponentActivity() {
             ObserveNavigationEvents(
                 navController = navController,
                 drawerState = drawerState,
-                calendarState = calendarState,
+                pages = listOf(calendarState, standbyState),
                 homePressedNotifier = viewModel.getHomePressedNotifier(),
                 onHomePressed = homeViewModel::onHomePressed
             )
 
             AppTheme(
                 themeMode = state.themeMode,
-                statusBarVisible = state.statusBarVisible,
-                navigationBarVisible = state.navigationBarVisible,
+                statusBarVisible = state.statusBarVisible && barsVisible,
+                navigationBarVisible = state.navigationBarVisible && barsVisible,
                 useDynamicTheme = state.useDynamicTheme,
                 blackTheme = state.blackTheme,
                 setWallpaperToThemeColor = state.setWallpaperToThemeColor,
@@ -121,7 +142,9 @@ class MainActivity : ComponentActivity() {
                 isHomeScreen = isHomeScreen,
                 lightTextOnWallpaper = state.lightTextOnWallpaper,
                 customColors = state.customColors,
-                darkSystemBarIcons = if (calendarInFront) {
+                darkSystemBarIcons = if (standbyInFront) {
+                    false
+                } else if (calendarInFront) {
                     parseHex(calendarViewModel.settings.look.textColor).let {
                         // Glance's own gray text is for a dark background; only near-black is not.
                         it != null && it.luminance() < 0.2f
@@ -170,6 +193,8 @@ class MainActivity : ComponentActivity() {
                             homeViewModel = homeViewModel,
                             drawerState = drawerState,
                             calendarState = calendarState,
+                            standbyState = standbyState,
+                            standbyViewModel = standbyViewModel,
                             calendarViewModel = calendarViewModel,
                             enableWallpaper = state.enableWallpaper,
                             homeBackground = screenBackground(state.enableWallpaper),
@@ -183,18 +208,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-        }
-    }
-
-    private fun setupOrientationChangeListener() {
-        lifecycleScope.launch {
-            viewModel.state
-                .filter { it.initialLoaded }
-                .map { it.screenOrientation.orientation }
-                .distinctUntilChanged()
-                .collect { orientation ->
-                    requestedOrientation = orientation
-                }
         }
     }
 
@@ -225,15 +238,41 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** The calendar and StandBy also have a layout for the phone on its side; the rest keep [usual]. */
+@Composable
+private fun ComponentActivity.TurnWithPhone(
+    usual: Int,
+    calendarState: LauncherDrawerState,
+    standbyState: LauncherDrawerState
+) {
+    // Changes only once a page has come to rest: turning under the finger would end the swipe.
+    var turning by rememberSaveable { mutableStateOf<Int?>(null) }
+    LaunchedEffect(calendarState, standbyState) {
+        snapshotFlow {
+            when {
+                standbyState.progress >= 1f && standbyState.isOpen ->
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                // Follows the phone's own auto-rotate switch.
+                calendarState.progress >= 1f && calendarState.isOpen ->
+                    ActivityInfo.SCREEN_ORIENTATION_USER
+
+                standbyState.progress <= 0f && calendarState.progress <= 0f -> null
+                else -> turning
+            }
+        }.collect { turning = it }
+    }
+    LaunchedEffect(usual, turning) { requestedOrientation = turning ?: usual }
+}
+
 @Composable
 private fun ObserveNavigationEvents(
     navController: NavHostController,
     drawerState: LauncherDrawerState,
-    calendarState: LauncherDrawerState,
+    pages: List<LauncherDrawerState>,
     homePressedNotifier: HomePressedNotifier,
     onHomePressed: (fromAnotherApp: Boolean) -> Unit
 ) {
-    LaunchedEffect(navController, drawerState, calendarState, homePressedNotifier) {
+    LaunchedEffect(navController, drawerState, pages, homePressedNotifier) {
         homePressedNotifier.homePressedEvent.collect { fromAnotherApp ->
             onHomePressed(fromAnotherApp)
             // Also stops a swipe still in progress: mid-drag the drawer is not open yet, and the
@@ -241,8 +280,8 @@ private fun ObserveNavigationEvents(
             val drawerShown = drawerState.isOpen || drawerState.isDragging
             val onHome = navController.currentDestination?.route == Routes.HOME
             if (!onHome) navController.popBackStack(Routes.HOME, inclusive = false)
-            if (calendarState.isOpen || calendarState.isDragging) {
-                if (onHome && !fromAnotherApp) calendarState.close() else calendarState.snapClosed()
+            pages.filter { it.isOpen || it.isDragging }.forEach {
+                if (onHome && !fromAnotherApp) it.close() else it.snapClosed()
             }
             if (drawerShown) {
                 // Animate only a close the user is watching. From another screen or app, land on

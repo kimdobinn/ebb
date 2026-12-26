@@ -55,6 +55,7 @@ fun AppNameItem(
     textSize: TextUnit,
     showNotificationDot: Boolean,
     compactTouchArea: Boolean = false,
+    pillColor: Color? = null,
     showAppIcon: Boolean = false,
     appIcon: LoadedAppIcon? = null,
     appIconSizeScale: Float = Constants.DEFAULT_APP_ICON_SIZE_PERCENT / 100f,
@@ -99,17 +100,20 @@ fun AppNameItem(
         hasBadge,
         showNotificationDot,
         showAppIcon,
-        verticalPadding
+        verticalPadding,
+        pillColor
     ) {
+        val spacing = rowSpacing(pillColor)
+        val vertical = rowVerticalPadding(verticalPadding, pillColor)
         if (!showAppIcon && (hasBadge || showNotificationDot)) {
             PaddingValues(
-                start = if (hasBadge) 0.dp else Dimens.APP_HORIZONTAL_SPACING,
-                end = if (showNotificationDot) 0.dp else Dimens.APP_HORIZONTAL_SPACING,
-                top = verticalPadding,
-                bottom = verticalPadding
+                start = if (hasBadge) 0.dp else spacing,
+                end = if (showNotificationDot) 0.dp else spacing,
+                top = vertical,
+                bottom = vertical
             )
         } else {
-            PaddingValues(horizontal = Dimens.APP_HORIZONTAL_SPACING, vertical = verticalPadding)
+            PaddingValues(horizontal = spacing, vertical = vertical)
         }
     }
 
@@ -125,6 +129,7 @@ fun AppNameItem(
     ) {
         Row(
             modifier = (if (compactTouchArea) Modifier else Modifier.fillMaxWidth())
+                .outsidePill(pillColor)
                 .then(
                     if (inert) {
                         Modifier
@@ -142,6 +147,7 @@ fun AppNameItem(
                         )
                     }
                 )
+                .pill(pillColor)
                 .padding(paddingValues),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (compactTouchArea) Arrangement.Start else appsArrangement
@@ -166,11 +172,8 @@ fun AppNameItem(
 
             Text(
                 text = appName,
-                modifier = if (showAppIcon && appIconAlignment == AppIconAlignment.Right) {
-                    Modifier.weight(1f, fill = false)
-                } else {
-                    Modifier
-                },
+                // Leaves room for what follows it, however long the name.
+                modifier = Modifier.weight(1f, fill = false),
                 color = textColor,
                 fontSize = textSize,
                 lineHeight = lineHeight,

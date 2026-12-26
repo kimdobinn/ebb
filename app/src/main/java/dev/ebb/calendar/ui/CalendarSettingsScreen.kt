@@ -21,6 +21,7 @@ import com.minimo.launcher.ui.theme.AvailableFonts
 import com.minimo.launcher.ui.theme.rememberFontFamily
 import dev.ebb.calendar.CalendarSettings
 import dev.ebb.calendar.CalendarSync
+import dev.ebb.calendar.CalendarView
 import dev.ebb.calendar.CalendarViewModel
 import dev.ebb.calendar.ColumnMode
 import dev.ebb.calendar.DisplayMode
@@ -187,7 +188,15 @@ private fun fontName(font: String?, custom: Map<String, String>): String = when 
 private fun Layout(settings: CalendarSettings) {
     val look = settings.look
     SettingsChoice(
-        title = "Shows",
+        title = "View",
+        subtitle = "Upright. On its side the phone always shows the grid.",
+        selected = settings.view,
+        options = CalendarView.entries,
+        onSelect = settings::changeView,
+        label = { it.label }
+    )
+    SettingsChoice(
+        title = "Grid shows",
         selected = look.displayMode,
         options = DisplayMode.entries,
         onSelect = { mode -> settings.change { it.copy(displayMode = mode) } },

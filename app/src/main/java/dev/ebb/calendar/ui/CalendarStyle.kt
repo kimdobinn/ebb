@@ -42,6 +42,13 @@ data class CalendarStyle(
     val muted: Color = text.copy(alpha = 0.62f)
     val repeating: Color = text.copy(alpha = 0.86f)
 
+    /** For days with room: larger text, and more space in and between them. */
+    fun large(): CalendarStyle {
+        fun TextStyle.larger() =
+            copy(fontSize = (fontSize.value + 4).sp, lineHeight = ((fontSize.value + 4) * 1.35f).sp)
+        return copy(gap = gap * 2, padding = padding * 2.4f, body = body.larger(), header = header.larger())
+    }
+
     /** A tile's fill: [color] or the usual one, stronger while it is edited. */
     fun fill(color: Color? = null, editing: Boolean = false): Color = (color ?: tile)
         .copy(alpha = (look.tileOpacity + if (editing) 0.2f else 0f).coerceAtMost(1f))
@@ -50,8 +57,11 @@ data class CalendarStyle(
 private const val PHONE_SCALE = 0.6f
 
 @Composable
-fun rememberCalendarStyle(settings: CalendarSettings, appFont: FontFamily?): CalendarStyle {
-    val look = settings.look
+fun rememberCalendarStyle(
+    settings: CalendarSettings,
+    look: CalendarLook,
+    appFont: FontFamily?
+): CalendarStyle {
     val font = settings.font?.let { rememberFontFamily(it) ?: FontFamily.Default } ?: appFont
     val size = settings.textSize
     return remember(look, font, size) {

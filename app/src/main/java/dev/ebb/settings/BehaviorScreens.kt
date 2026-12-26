@@ -44,6 +44,7 @@ fun SettingsScreen(
     onHomeScreenClick: () -> Unit,
     onAppListClick: () -> Unit,
     onCalendarClick: () -> Unit,
+    onStandByClick: () -> Unit,
     onFavouriteAppsClick: () -> Unit,
     onHiddenAppsClick: () -> Unit,
     // Only while a locked private space is hidden from the drawer, the one time it has no other way in.
@@ -62,6 +63,7 @@ fun SettingsScreen(
         link("Home Screen", onHomeScreenClick)
         link("App List & Search", onAppListClick)
         link(stringResource(R.string.calendar), onCalendarClick)
+        link("StandBy", onStandByClick)
         SettingsSection("Apps")
         link(stringResource(R.string.favourite_apps), onFavouriteAppsClick)
         link(stringResource(R.string.hidden_apps), onHiddenAppsClick)
@@ -72,7 +74,7 @@ fun SettingsScreen(
     }
 }
 
-/** What Home shows, and its swipe. */
+/** What Home shows. */
 @Composable
 fun HomeScreenSettings(viewModel: CustomisationViewModel, onBackClick: () -> Unit) {
     val context = LocalContext.current
@@ -144,17 +146,6 @@ fun HomeScreenSettings(viewModel: CustomisationViewModel, onBackClick: () -> Uni
                 askForNotifications = true
             }
         }
-        AppChoice(
-            title = "Swipe Left App",
-            subtitle = "Opens when you swipe left where there is no app",
-            app = state.swipeLeftAppName,
-            options = listOf(
-                AppOption(stringResource(R.string.none), state.swipeLeftAppName.isEmpty()) {
-                    viewModel.onSwipeLeftAppChanged("")
-                }
-            ),
-            onPickApp = { picking = { viewModel.onSwipeLeftAppChanged(it.preferenceValue) } }
-        )
     }
 
     if (askForNotifications) {

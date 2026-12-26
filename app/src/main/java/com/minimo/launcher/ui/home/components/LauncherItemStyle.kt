@@ -1,5 +1,11 @@
 package com.minimo.launcher.ui.home.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Modifier
+import com.minimo.launcher.ui.theme.Dimens
+import dev.ebb.home.HomeBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -29,6 +35,8 @@ data class LauncherItemStyle(
     val iconSizePx: Int,
     val iconPack: String,
     val compactTouchArea: Boolean,
+    /** Each row in a pill of its own of this colour, as wide as its name. */
+    val pillColor: Color? = null,
     val textColor: Color,
     val textShadow: Shadow?,
     val statusBarVisible: Boolean,
@@ -37,10 +45,28 @@ data class LauncherItemStyle(
     val useDarkNavigationBarIcons: Boolean
 )
 
+/** Between two pills, on each side. */
+private val PILL_GAP = 4.dp
+
+/** The space around a row's content, less where a pill has part of it outside. */
+internal fun rowSpacing(pillColor: Color?): Dp =
+    Dimens.APP_HORIZONTAL_SPACING - if (pillColor == null) 0.dp else HomeBox.INSET
+
+internal fun rowVerticalPadding(padding: Dp, pillColor: Color?): Dp =
+    if (pillColor == null) padding else (padding - PILL_GAP).coerceAtLeast(0.dp)
+
+/** Around the row's touches. */
+internal fun Modifier.outsidePill(pillColor: Color?): Modifier = if (pillColor == null) this
+else padding(start = HomeBox.INSET, top = PILL_GAP, bottom = PILL_GAP)
+
+internal fun Modifier.pill(pillColor: Color?): Modifier =
+    if (pillColor == null) this else background(pillColor, CircleShape)
+
 @Composable
 fun rememberLauncherItemStyle(
     state: HomeScreenState,
     home: Boolean,
+    pillColor: Color? = null,
     textColor: Color,
     textShadow: Shadow?,
     statusBarVisible: Boolean,
@@ -63,7 +89,7 @@ fun rememberLauncherItemStyle(
     }
     return remember(
         textSize, verticalPadding, showIcon, iconAlignment, arrangement, iconScale, iconSizePx,
-        state.iconPack, state.compactAppTouchArea, textColor, textShadow, statusBarVisible,
+        state.iconPack, state.compactAppTouchArea, pillColor, textColor, textShadow, statusBarVisible,
         navigationBarVisible, useDarkStatusBarIcons, useDarkNavigationBarIcons
     ) {
         LauncherItemStyle(
@@ -75,7 +101,8 @@ fun rememberLauncherItemStyle(
             iconScale = iconScale,
             iconSizePx = iconSizePx,
             iconPack = state.iconPack,
-            compactTouchArea = state.compactAppTouchArea,
+            compactTouchArea = state.compactAppTouchArea || pillColor != null,
+            pillColor = pillColor,
             textColor = textColor,
             textShadow = textShadow,
             statusBarVisible = statusBarVisible,

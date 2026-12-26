@@ -33,7 +33,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.minimo.launcher.R
 import com.minimo.launcher.utils.BatteryChangeObserver
 import com.minimo.launcher.utils.currentBatteryState
-import dev.ebb.ui.slideToOpen
+import dev.ebb.ui.holdToOpen
 import java.text.NumberFormat
 
 @Composable
@@ -67,7 +67,7 @@ fun BatteryPercentView(
     }
 
     Row(
-        modifier = Modifier.slideToOpen(onOpen = onClick),
+        modifier = Modifier.holdToOpen(onOpen = onClick),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(

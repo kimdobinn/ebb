@@ -76,7 +76,7 @@ fun Modifier.slideToOpen(onLongPress: (() -> Unit)? = null, onOpen: () -> Unit):
             val openPx = OPEN_DISTANCE.toPx()
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
-                // To the right belongs to the page behind, which slides over to the calendar.
+                // To the right belongs to the page behind, which brings in the calendar.
                 val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
                     if (over < 0f) change.consume()
                 } ?: return@awaitEachGesture
@@ -111,6 +111,25 @@ fun Modifier.slideToOpen(onLongPress: (() -> Unit)? = null, onOpen: () -> Unit):
                 }
                 settle()
             }
+        }
+}
+
+/**
+ * Opens when held, for what is on Home but not an app: a swipe there turns the page. For TalkBack a
+ * double tap opens it as usual.
+ */
+@Composable
+fun Modifier.holdToOpen(onOpen: () -> Unit): Modifier {
+    val open by rememberUpdatedState(onOpen)
+    val haptics = LocalHapticFeedback.current
+    return semantics { onClick { open(); true } }
+        .pointerInput(Unit) {
+            detectTapGestures(
+                onLongPress = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    open()
+                }
+            )
         }
 }
 

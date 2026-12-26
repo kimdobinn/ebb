@@ -53,7 +53,7 @@ object CalendarGrid {
     }
 
     fun rowCount(anchor: LocalDate, look: CalendarLook): Int {
-        if (look.rows > 0) return look.rows.coerceIn(4, 8)
+        if (look.rows > 0) return look.rows.coerceIn(1, 8)
         if (look.displayMode == DisplayMode.CrossMonth) return AUTO_ROWS
         val first = firstWeek(anchor, look)
         val last = anchor.withDayOfMonth(anchor.lengthOfMonth())

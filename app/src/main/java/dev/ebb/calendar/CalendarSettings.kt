@@ -6,6 +6,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 
+/** How the calendar is laid out on an upright phone. On its side it is always Glance's grid. */
+enum class CalendarView(val label: String) {
+    /** A week as two columns of large days, with the to-do list last. */
+    Planner("Planner"),
+
+    /** A week with a row for each day. */
+    Days("Day list"),
+
+    /** Glance's weeks, a column for each weekday. */
+    Grid("Grid")
+}
+
 /**
  * The calendar's look on this phone. It follows the look Glance keeps in the account until one of
  * those settings is changed here; nothing here is ever sent back, so the Mac keeps its own.
@@ -19,6 +31,13 @@ class CalendarSettings(private val preferences: SharedPreferences) {
 
     // A phone's day is a sixth of the Mac's, so sizes and the font are only ever set here.
     var textSize by mutableStateOf(preferences.getInt(KEY_TEXT_SIZE, DEFAULT_TEXT_SIZE))
+        private set
+
+    var view by mutableStateOf(
+        preferences.getString(KEY_VIEW, null).let { saved ->
+            CalendarView.entries.firstOrNull { it.name == saved } ?: CalendarView.Planner
+        }
+    )
         private set
 
     /** Null uses ebb's font. */
@@ -54,6 +73,11 @@ class CalendarSettings(private val preferences: SharedPreferences) {
         preferences.edit { putInt(KEY_TEXT_SIZE, value) }
     }
 
+    fun changeView(value: CalendarView) {
+        view = value
+        preferences.edit { putString(KEY_VIEW, value.name) }
+    }
+
     fun changeFont(value: String?) {
         font = value
         preferences.edit { putString(KEY_FONT, value) }
@@ -76,6 +100,7 @@ class CalendarSettings(private val preferences: SharedPreferences) {
         private const val KEY_ACCOUNT_LOOK = "account_look"
         private const val KEY_OWN_LOOK = "own_look"
         private const val KEY_TEXT_SIZE = "text_size"
+        private const val KEY_VIEW = "view"
         private const val KEY_FONT = "font"
         private const val KEY_WALLPAPER = "wallpaper"
         private const val KEY_DIM = "dim"

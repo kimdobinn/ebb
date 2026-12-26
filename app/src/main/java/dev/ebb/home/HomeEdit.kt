@@ -247,7 +247,9 @@ fun Modifier.homeEditGestures(
             down.consume()
         } else {
             // The same touch again, once the rows have seen it.
-            awaitPointerEvent()
+            val seen = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+            // Beside the box there is no app to hold, only a row's height.
+            if (!edit.isActive && seen?.isConsumed != true) return@awaitEachGesture
             awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
         }
         val row = rowAt(down.position.y) ?: return@awaitEachGesture

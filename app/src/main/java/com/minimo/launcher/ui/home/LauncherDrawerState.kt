@@ -101,8 +101,13 @@ class LauncherDrawerState internal constructor(
      */
     internal var isTouching = false
 
+    /** Counts the touches, so a list can tell a new swipe from the rest of the last one. */
+    internal var gesture = 0
+        private set
+
     /** Called when any new touch starts, so an interrupted touch can never block the next one. */
     fun onNewGesture() {
+        gesture++
         interrupted = false
     }
 
@@ -228,9 +233,9 @@ fun rememberLauncherDrawerState(onClosed: () -> Unit): LauncherDrawerState {
     return rememberSwipeState(height * SWIPE_DISTANCE_FRACTION, onClosed)
 }
 
-/** The calendar page, which slides in from the left: the same state, dragged sideways. */
+/** A page beside Home, the calendar or StandBy: the same state, dragged sideways. */
 @Composable
-fun rememberCalendarPageState(): LauncherDrawerState =
+fun rememberSidePageState(): LauncherDrawerState =
     rememberSwipeState(LocalWindowInfo.current.containerSize.width.toFloat(), onClosed = {})
 
 @Composable

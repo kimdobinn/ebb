@@ -31,6 +31,13 @@ data class CalendarLook(
     val academicStart: LocalDate = LocalDate.of(LocalDate.now().year, 9, 1),
     val pastWeeks: Int = 0
 ) {
+    /** One week at a time, for the views made of large days. */
+    fun oneWeek() = copy(displayMode = DisplayMode.CrossMonth, rows = 1, pastWeeks = 0)
+
+    /** For a phone on its side, which has the width but not the height. */
+    fun onItsSide() = if (displayMode == DisplayMode.FullMonth) this
+    else copy(rows = 3, pastWeeks = pastWeeks.coerceAtMost(1))
+
     fun fields(): Map<String, Any?> = mapOf(
         "tileColor" to tileColor,
         "tileOpacity" to tileOpacity.toDouble(),

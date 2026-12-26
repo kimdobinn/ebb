@@ -43,7 +43,12 @@ import com.minimo.launcher.ui.theme.LocalScreenMargin
 import dev.ebb.calendar.CalendarGrid
 import dev.ebb.calendar.CalendarStore
 import dev.ebb.calendar.CalendarSync
+import dev.ebb.calendar.CalendarView
 import dev.ebb.calendar.CalendarViewModel
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.font.FontWeight
 import dev.ebb.calendar.DisplayMode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -68,7 +73,15 @@ fun CalendarPage(
     onSettingsClick: () -> Unit
 ) {
     val store = viewModel.store
-    val style = rememberCalendarStyle(viewModel.settings, LocalTextStyle.current.fontFamily)
+    val settings = viewModel.settings
+    val onItsSide = LocalWindowInfo.current.containerSize.run { width > height }
+    val view = if (onItsSide) CalendarView.Grid else settings.view
+    val look = remember(settings.look, onItsSide, view) {
+        if (onItsSide) settings.look.onItsSide()
+        else if (view == CalendarView.Grid) settings.look
+        else settings.look.oneWeek()
+    }
+    val style = rememberCalendarStyle(settings, look, LocalTextStyle.current.fontFamily)
     val today = rememberCurrentDateTime(enabled = true, updateEveryMinute = false).toLocalDate()
     val scroll = remember { WeekScroll(today) }
     var editing by remember { mutableStateOf<LocalDate?>(null) }
@@ -115,12 +128,16 @@ fun CalendarPage(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
-                .padding(LocalScreenMargin.current),
+                // The days need the width more than a margin.
+                .padding(minOf(LocalScreenMargin.current, 8.dp)),
             verticalArrangement = Arrangement.spacedBy(style.gap)
         ) {
             TopBar(
                 style = style,
-                title = title(scroll.anchor, today, style),
+                title = title(scroll.anchor, today, style, view),
+                // On its side there is only the grid.
+                view = view.takeIf { !onItsSide },
+                onViewChange = { todoOpen = false; settings.changeView(it) },
                 todoOpen = todoOpen,
                 onTitleClick = { todoOpen = false; scroll.show(today) },
                 onJumpClick = { picking = true },
@@ -137,8 +154,10 @@ fun CalendarPage(
             if (todoOpen) {
                 TodoPanel(store, style, Modifier.weight(1f))
             } else {
-                WeekdayHeader(style, today)
+                if (view == CalendarView.Grid) WeekdayHeader(style, today)
                 WeekGrid(
+                    view = view,
+                    onTodoClick = { edit(null); todoOpen = true },
                     scroll = scroll,
                     store = store,
                     style = style,
@@ -205,16 +224,27 @@ private fun SyncButton(sync: CalendarSync, style: CalendarStyle) {
 }
 
 private val TodayFormat = DateTimeFormatter.ofPattern("EEE, MMM d")
+private val DayFormat = DateTimeFormatter.ofPattern("MMM d")
+private val LastDayFormat = DateTimeFormatter.ofPattern("d")
 private val MonthFormat = DateTimeFormatter.ofPattern("MMMM yyyy")
 
-private fun title(anchor: LocalDate, today: LocalDate, style: CalendarStyle): String =
-    if (style.look.displayMode == DisplayMode.FullMonth) anchor.format(MonthFormat)
+private fun title(
+    anchor: LocalDate, today: LocalDate, style: CalendarStyle, view: CalendarView
+): String =
+    if (view != CalendarView.Grid) {
+        val days = CalendarGrid.week(CalendarGrid.weekStart(anchor, style.look), style.look).days
+        val last = days.last()
+        days.first().format(DayFormat) + " – " +
+                last.format(if (last.month == days.first().month) LastDayFormat else DayFormat)
+    } else if (style.look.displayMode == DisplayMode.FullMonth) anchor.format(MonthFormat)
     else "Today is ${today.format(TodayFormat)}"
 
 @Composable
 private fun TopBar(
     style: CalendarStyle,
     title: String,
+    view: CalendarView?,
+    onViewChange: (CalendarView) -> Unit,
     todoOpen: Boolean,
     onTitleClick: () -> Unit,
     onJumpClick: () -> Unit,
@@ -241,6 +271,25 @@ private fun TopBar(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+        if (view != null) {
+            var choosing by remember { mutableStateOf(false) }
+            Box {
+                CalendarIcon(R.drawable.ic_view, "View", style) { choosing = true }
+                DropdownMenu(choosing, { choosing = false }) {
+                    CalendarView.entries.forEach { option ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    option.label,
+                                    fontWeight = if (option == view) FontWeight.Bold else null
+                                )
+                            },
+                            onClick = { choosing = false; onViewChange(option) }
+                        )
+                    }
+                }
+            }
+        }
         CalendarIcon(R.drawable.ic_calendar, "Jump to a date", style, onClick = onJumpClick)
         CalendarIcon(
             R.drawable.ic_checklist, "To-do list", style, highlighted = todoOpen,

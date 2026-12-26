@@ -48,6 +48,11 @@ import com.minimo.launcher.utils.openDefaultCalendarApp
 import com.minimo.launcher.utils.openDefaultClockApp
 import com.minimo.launcher.utils.openDigitalWellbeing
 import com.minimo.launcher.utils.openPowerUsageSummary
+import androidx.compose.ui.draw.drawBehind
+import dev.ebb.home.BOX_PADDING
+import dev.ebb.home.HomeBox
+import dev.ebb.home.boxRows
+import dev.ebb.home.drawHomeBox
 import dev.ebb.home.HomeEditRow
 import dev.ebb.home.HomeEditScrolling
 import dev.ebb.home.homeEditGestures
@@ -96,6 +101,15 @@ fun HomeBody(
             }
         }
 
+    // What is behind the names, as far as is known.
+    val groundColor = when {
+        !state.enableWallpaper -> MaterialTheme.colorScheme.surface
+        state.lightTextOnWallpaper -> Color.Black
+        else -> Color.White
+    }
+    val box = state.homeBox
+    val appColor = box.textColor(textColor, groundColor)
+
     val textShadow = remember(state.enableWallpaper, state.lightTextOnWallpaper) {
         if (state.enableWallpaper && state.lightTextOnWallpaper) {
             Shadow(
@@ -111,8 +125,13 @@ fun HomeBody(
     val itemStyle = rememberLauncherItemStyle(
         state = state,
         home = true,
-        textColor = textColor,
-        textShadow = textShadow,
+        pillColor = if (box == HomeBox.Pills && !viewModel.homeEdit.isActive) {
+            textColor.copy(alpha = 0.11f)
+        } else {
+            null
+        },
+        textColor = appColor,
+        textShadow = textShadow.takeIf { appColor == textColor },
         statusBarVisible = statusBarVisible,
         navigationBarVisible = navigationBarVisible,
         useDarkStatusBarIcons = useDarkBottomSheetStatusBarIcons,
@@ -230,9 +249,14 @@ fun HomeBody(
         } else {
             savedRows
         }
+        // While editing, the rows need the whole width for their handles.
+        val freeWidth = if (edit.isActive) margin else HomeBox.freeWidth(
+            with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }, margin
+        )
         val listPadding = PaddingValues(
             start = margin,
-            end = margin,
+            end = freeWidth,
+            top = BOX_PADDING + 2.dp,
             // The last apps scroll clear of the bar.
             bottom = lazyColumnPadding.calculateBottomPadding().let {
                 if (edit.isActive) max(it, editBarHeight + 20.dp - margin) else it
@@ -251,6 +275,15 @@ fun HomeBody(
                     { homeLazyListState.canScrollBackward },
                     { homeLazyListState.canScrollForward }
                 )
+                .drawBehind {
+                    homeLazyListState.boxRows(beyond = 60.dp.toPx())?.let {
+                        drawHomeBox(
+                            // The marks beside the names are inside it too.
+                            box, it, left = (if (edit.isActive) margin else margin + HomeBox.INSET).toPx(),
+                            right = size.width - freeWidth.toPx(), textColor, groundColor
+                        )
+                    }
+                }
                 // While editing, a swipe only scrolls.
                 .then(if (edit.isActive) Modifier else Modifier.nestedScroll(nestedScrollConnection)),
             contentPadding = listPadding,
@@ -283,8 +316,8 @@ fun HomeBody(
                     HomeEditRow(
                         app, edit, homeLazyListState,
                         modifier = if (loose) Modifier.zIndex(1f) else Modifier.animateItem(),
-                        textColor = textColor,
-                        mark = if (state.enableWallpaper) textColor else MaterialTheme.colorScheme.primary,
+                        textColor = appColor,
+                        mark = if (state.enableWallpaper || appColor != textColor) appColor else MaterialTheme.colorScheme.primary,
                         onReordered = viewModel::saveHomeOrder
                     ) { item(Modifier) }
                 } else {

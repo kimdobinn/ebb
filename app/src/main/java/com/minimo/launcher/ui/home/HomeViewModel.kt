@@ -318,6 +318,7 @@ class HomeViewModel @Inject constructor(
                             searchBarBackground = prefs.searchBarBackground,
                             searchBarBorderPercent = prefs.searchBarBorderPercent,
                             hideAppDrawerSearch = prefs.hideAppDrawerSearch,
+                            homeBox = prefs.homeBox,
                             hideSettingsIcon = prefs.hideSettingsIcon,
                             minimoSettingsPosition = prefs.minimoSettingsPosition,
                             enableWallpaper = prefs.enableWallpaper,
@@ -332,7 +333,6 @@ class HomeViewModel @Inject constructor(
                             batteryAppPreference = prefs.batteryAppPreference,
                             calendarAppPreference = prefs.calendarAppPreference,
                             screenTimeAppPreference = prefs.screenTimeAppPreference,
-                            swipeLeftAppPreference = prefs.swipeLeftAppPreference,
                             enableFastScroller = prefs.enableFastScroller,
                             fastScrollerAlignment = prefs.fastScrollerAlignment,
                             compactAppTouchArea = prefs.compactAppTouchArea,
@@ -671,11 +671,6 @@ class HomeViewModel @Inject constructor(
                 renameAppDialog = null
             )
         }
-    }
-
-    /** A swipe to the left on Home's empty space launches the app chosen for it. */
-    fun onSwipeLeft() {
-        onPreferenceAppLaunchRequest(_state.value.swipeLeftAppPreference)
     }
 
     fun onPreferenceAppLaunchRequest(preference: String): Boolean {

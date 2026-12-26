@@ -4,7 +4,12 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.lazy.LazyListState
+import android.os.SystemClock
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -34,8 +39,8 @@ private const val TOUCH_GRACE_MILLIS = 150L
 private const val SHADE_DRAG_FRACTION = 0.8f
 private const val SHADE_FLING_VELOCITY = 1000f
 
-// A Home swipe to the left launches its app once dragged this fraction of the screen width.
-private const val HORIZONTAL_SWIPE_FRACTION = 0.15f
+/** How long a second swipe up opens the app list after the end of Home's list was reached. */
+const val SECOND_SWIPE_MILLIS = 2_000L
 
 /**
  * Sees every touch on the launcher first, without consuming it: starts each one afresh for
@@ -72,7 +77,9 @@ fun Modifier.observeLauncherTouches(drawerState: LauncherDrawerState): Modifier 
 
 /**
  * Home's list: swiping up past its end pulls the drawer open with the finger; swiping down past
- * its top opens the notification shade. [onDrawerOpen] runs when such a swipe lets go open; one
+ * its top opens the notification shade. Where the list scrolls, the swipe that reaches its end
+ * stops there, and only another soon after ([HomeSwipeConnection.waitsForSecond]) opens the
+ * drawer, so scrolling to the last app does not open it by accident. [onDrawerOpen] runs when such a swipe lets go open; one
  * that falls back closed changes nothing on Home.
  */
 @Composable
@@ -81,12 +88,18 @@ fun rememberHomeSwipeConnection(
     listState: LazyListState,
     onDrawerOpen: () -> Unit,
     onShadeSwipe: () -> Unit
-): NestedScrollConnection {
+): HomeSwipeConnection {
     val shadeDragPx = LocalWindowInfo.current.containerSize.height * SHADE_DRAG_FRACTION
     val drawerOpen = rememberUpdatedState(onDrawerOpen)
     val shadeSwipe = rememberUpdatedState(onShadeSwipe)
     return remember(drawerState, listState, shadeDragPx) {
         HomeSwipeConnection(drawerState, listState, shadeDragPx, drawerOpen, shadeSwipe)
+    }.also { connection ->
+        LaunchedEffect(connection.reachedEndAt) {
+            if (connection.reachedEndAt == 0L) return@LaunchedEffect
+            delay(SECOND_SWIPE_MILLIS.milliseconds)
+            connection.reachedEndAt = 0L
+        }
     }
 }
 
@@ -104,72 +117,91 @@ fun rememberDrawerSwipeConnection(
 }
 
 /**
- * Home's sideways swipes: to the right pulls the calendar in with the finger, to the left runs
- * [onSwipeLeft]. Keep that stable (e.g. a function reference): a new one restarts the detection.
- * The state counts opening as a negative distance, so everything it is given is turned around.
+ * Home's sideways swipes: to the right pulls the calendar in with the finger, to the left StandBy.
+ * A page's state counts opening as a negative distance, so the calendar's is turned around.
  */
 fun Modifier.homeSideSwipes(
     calendarState: LauncherDrawerState,
+    standbyState: LauncherDrawerState,
     // Asked on every move. Taking the modifier away instead would cut off the touch under it.
-    enabled: () -> Boolean,
-    onSwipeLeft: () -> Unit
+    enabled: () -> Boolean
 ): Modifier =
-    pointerInput(calendarState, onSwipeLeft) {
+    pointerInput(calendarState, standbyState) {
         // Home moves with the finger, so the speed is measured from the distances, not from
         // positions on Home.
         val tracker = VelocityTracker()
         var dragged = 0f
-        var dragLeft = 0f
         detectHorizontalDragGestures(
             onDragStart = {
                 dragged = 0f
-                dragLeft = 0f
                 tracker.resetTracking()
             },
             onDragEnd = {
-                if (calendarState.isDragging) {
-                    calendarState.release(-tracker.calculateVelocity().x)
-                } else if (dragLeft > size.width * HORIZONTAL_SWIPE_FRACTION) {
-                    onSwipeLeft()
-                }
+                val velocity = tracker.calculateVelocity().x
+                if (calendarState.isDragging) calendarState.release(-velocity)
+                if (standbyState.isDragging) standbyState.release(velocity)
             },
-            onDragCancel = { calendarState.release(0f) },
+            onDragCancel = {
+                calendarState.release(0f)
+                standbyState.release(0f)
+            },
             onHorizontalDrag = drag@{ change, amount ->
                 if (!enabled()) return@drag
                 dragged += amount
                 tracker.addPosition(change.uptimeMillis, Offset(dragged, 0f))
-                if (calendarState.isDragging || (dragLeft <= 0f && amount > 0f)) {
+                if (calendarState.isDragging || (amount > 0f && !standbyState.isDragging)) {
                     calendarState.dragBy(-amount)
                 } else {
-                    dragLeft -= amount
+                    standbyState.dragBy(amount)
                 }
             }
         )
     }
 
-/** The calendar's own swipe, which pushes it back to the left. */
-fun Modifier.calendarSideSwipes(calendarState: LauncherDrawerState): Modifier =
-    pointerInput(calendarState) {
+/** A page's own swipe, which pushes it back to its side of Home. */
+fun Modifier.pageSideSwipes(state: LauncherDrawerState, onLeft: Boolean): Modifier =
+    pointerInput(state, onLeft) {
         // Measured as on Home: the page moves with the finger too.
         val tracker = VelocityTracker()
+        val sign = if (onLeft) -1f else 1f
         var dragged = 0f
         detectHorizontalDragGestures(
             onDragStart = {
                 dragged = 0f
                 tracker.resetTracking()
             },
-            onDragEnd = { calendarState.release(-tracker.calculateVelocity().x) },
-            onDragCancel = { calendarState.release(0f) },
+            onDragEnd = { state.release(sign * tracker.calculateVelocity().x) },
+            onDragCancel = { state.release(0f) },
             onHorizontalDrag = { change, amount ->
                 dragged += amount
                 tracker.addPosition(change.uptimeMillis, Offset(dragged, 0f))
-                calendarState.dragBy(-amount)
+                state.dragBy(sign * amount)
             }
         )
     }
 
+/** StandBy on its side has pages of its own; swiping back past the first returns to Home. */
+class StandByExitConnection(private val state: LauncherDrawerState) : NestedScrollConnection {
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
+        if (source == NestedScrollSource.UserInput && state.isDragging) drag(available) else Offset.Zero
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
+        if (source == NestedScrollSource.UserInput && available.x > 0f) drag(available) else Offset.Zero
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        if (!state.isDragging) return Velocity.Zero
+        state.release(available.x)
+        return available
+    }
+
+    private fun drag(available: Offset): Offset {
+        state.dragBy(available.x)
+        return Offset(available.x, 0f)
+    }
+}
+
 /** Lets a list's finger scrolls move the drawer: [drag] starts that, the rest follows the finger. */
-private abstract class DrawerDragConnection(
+abstract class DrawerDragConnection(
     protected val drawerState: LauncherDrawerState
 ) : NestedScrollConnection {
     /** Whether the drawer springs away from this list's screen; a drag then catches it. */
@@ -201,7 +233,7 @@ private abstract class DrawerDragConnection(
     }
 }
 
-private class HomeSwipeConnection(
+class HomeSwipeConnection(
     drawerState: LauncherDrawerState,
     private val listState: LazyListState,
     private val shadeDragPx: Float,
@@ -211,7 +243,33 @@ private class HomeSwipeConnection(
     // How far this swipe went down past the top of the list, towards the shade.
     private var shadeDrag = 0f
 
+    internal var reachedEndAt by mutableLongStateOf(0L)
+
+    /** The end was just reached: the next swipe up opens the drawer. */
+    val waitsForSecond: Boolean get() = reachedEndAt != 0L
+
+    // Decided once for each touch, as it starts to scroll.
+    private var gesture = -1
+    private var mayOpen = false
+    private var goingUp = false
+
     override val settlingAway get() = drawerState.isSettlingOpen
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (source == NestedScrollSource.UserInput && gesture != drawerState.gesture) {
+            gesture = drawerState.gesture
+            goingUp = false
+            // A list that fits on the screen has nothing to scroll by accident.
+            mayOpen = !listState.canScrollForward && (waitsForSecond || !listState.canScrollBackward)
+        }
+        return super.onPreScroll(available, source)
+    }
+
+    private fun waitForSecond() {
+        if (goingUp && !mayOpen && !listState.canScrollForward) {
+            reachedEndAt = SystemClock.uptimeMillis()
+        }
+    }
 
     override fun onPostScroll(
         consumed: Offset,
@@ -222,8 +280,10 @@ private class HomeSwipeConnection(
             shadeDrag = 0f
             return Offset.Zero
         }
+        if (consumed.y + available.y != 0f) goingUp = consumed.y + available.y < 0
         // Only with a finger on the screen: a mouse wheel sends no fling to release the drag.
         if (available.y < 0 &&
+            mayOpen &&
             drawerState.isTouching &&
             !listState.canScrollForward &&
             !drawerState.isOpen
@@ -248,11 +308,14 @@ private class HomeSwipeConnection(
         ) {
             onShadeSwipe.value()
         }
+        waitForSecond()
         return Velocity.Zero
     }
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
         shadeDrag = 0f
+        // The fling may have been what reached the end.
+        waitForSecond()
         return Velocity.Zero
     }
 }

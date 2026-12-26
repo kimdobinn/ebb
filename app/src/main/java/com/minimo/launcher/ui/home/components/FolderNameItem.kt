@@ -54,6 +54,7 @@ fun FolderNameItem(
     textSize: TextUnit,
     verticalPadding: Dp,
     compactTouchArea: Boolean,
+    pillColor: Color? = null,
     showIcon: Boolean,
     iconAlignment: AppIconAlignment,
     iconSizeScale: Float,
@@ -85,6 +86,7 @@ fun FolderNameItem(
         textSize = textSize,
         verticalPadding = verticalPadding,
         compactTouchArea = compactTouchArea,
+        pillColor = pillColor,
         showIcon = showIcon,
         iconAlignment = iconAlignment,
         iconSizeScale = iconSizeScale,
@@ -135,6 +137,7 @@ internal fun FolderStyleRow(
     textSize: TextUnit,
     verticalPadding: Dp,
     compactTouchArea: Boolean,
+    pillColor: Color? = null,
     showIcon: Boolean,
     iconAlignment: AppIconAlignment,
     iconSizeScale: Float,
@@ -155,6 +158,8 @@ internal fun FolderStyleRow(
     Box(modifier.fillMaxWidth(), contentAlignment = alignment) {
         Row(
             modifier = (if (compactTouchArea) Modifier else Modifier.fillMaxWidth())
+                .outsidePill(pillColor)
+                .then(if (pillColor == null) Modifier else Modifier.clip(CircleShape))
                 .semantics { stateDescription = stateDescriptionText }
                 .combinedClickable(
                     enabled = enabled,
@@ -162,7 +167,11 @@ internal fun FolderStyleRow(
                     onClick = onClick,
                     onLongClick = onLongClick
                 )
-                .padding(horizontal = Dimens.APP_HORIZONTAL_SPACING, vertical = verticalPadding),
+                .pill(pillColor)
+                .padding(
+                    horizontal = rowSpacing(pillColor),
+                    vertical = rowVerticalPadding(verticalPadding, pillColor)
+                ),
             horizontalArrangement = if (compactTouchArea) Arrangement.Start else appsArrangement,
             verticalAlignment = Alignment.CenterVertically
         ) {

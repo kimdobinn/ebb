@@ -29,6 +29,9 @@ import dev.ebb.calendar.CalendarViewModel
 import dev.ebb.calendar.ui.CalendarSettingsScreen
 import dev.ebb.settings.AppListSettings
 import dev.ebb.settings.AppearanceScreen
+import dev.ebb.settings.BoxScreen
+import dev.ebb.standby.StandBySettingsScreen
+import dev.ebb.standby.StandByViewModel
 import dev.ebb.settings.FontScreen
 import dev.ebb.settings.HomeScreenSettings
 import dev.ebb.settings.SettingsScreen
@@ -45,6 +48,8 @@ object Routes {
     const val SETTINGS_HOME_SCREEN = "SETTINGS_HOME_SCREEN"
     const val SETTINGS_APP_LIST = "SETTINGS_APP_LIST"
     const val SETTINGS_CALENDAR = "SETTINGS_CALENDAR"
+    const val SETTINGS_BOX = "SETTINGS_BOX"
+    const val SETTINGS_STANDBY = "SETTINGS_STANDBY"
     const val HIDDEN_APPS = "HIDDEN_APPS"
     const val FAVOURITE_APPS = "FAVOURITE_APPS"
     const val ABOUT_APP = "ABOUT_APP"
@@ -57,6 +62,8 @@ fun AppNavGraph(
     homeViewModel: HomeViewModel,
     drawerState: LauncherDrawerState,
     calendarState: LauncherDrawerState,
+    standbyState: LauncherDrawerState,
+    standbyViewModel: StandByViewModel,
     calendarViewModel: CalendarViewModel,
     enableWallpaper: Boolean,
     homeBackground: Color,
@@ -107,6 +114,8 @@ fun AppNavGraph(
             LauncherScreen(
                 drawerState = drawerState,
                 calendarState = calendarState,
+                standbyState = standbyState,
+                standbyViewModel = standbyViewModel,
                 calendarViewModel = calendarViewModel,
                 viewModel = homeViewModel,
                 enableWallpaper = enableWallpaper,
@@ -157,6 +166,7 @@ fun AppNavGraph(
                 onHomeScreenClick = { navController.navigate(Routes.SETTINGS_HOME_SCREEN) },
                 onAppListClick = { navController.navigate(Routes.SETTINGS_APP_LIST) },
                 onCalendarClick = openCalendarSettings,
+                onStandByClick = { navController.navigate(Routes.SETTINGS_STANDBY) },
                 onFavouriteAppsClick = {
                     navController.navigate(Routes.FAVOURITE_APPS)
                 },
@@ -181,8 +191,15 @@ fun AppNavGraph(
                 viewModel = hiltViewModel(it),
                 onBackClick = onBackPressed,
                 onThemeClick = { navController.navigate(Routes.SETTINGS_THEME) },
-                onFontClick = { navController.navigate(Routes.SETTINGS_FONT) }
+                onFontClick = { navController.navigate(Routes.SETTINGS_FONT) },
+                onBoxClick = { navController.navigate(Routes.SETTINGS_BOX) }
             )
+        }
+        screen(route = Routes.SETTINGS_BOX) {
+            BoxScreen(viewModel = hiltViewModel(it), onBackClick = onBackPressed)
+        }
+        screen(route = Routes.SETTINGS_STANDBY) {
+            StandBySettingsScreen(standbyViewModel.store, onBackClick = onBackPressed)
         }
         screen(route = Routes.SETTINGS_THEME) {
             ThemeScreen(viewModel = hiltViewModel(it), onBackClick = onBackPressed)

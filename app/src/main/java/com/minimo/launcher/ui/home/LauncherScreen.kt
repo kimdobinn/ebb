@@ -38,7 +38,13 @@ import dev.ebb.calendar.ui.CalendarPage
 import dev.ebb.calendar.ui.calendarBackground
 import dev.ebb.home.SpotlightLayer
 import dev.ebb.home.animateSpotlight
+import dev.ebb.standby.StandByPageHost
+import dev.ebb.standby.StandByRoot
+import dev.ebb.standby.StandByViewModel
 import dev.ebb.ui.LocalBackdrop
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 
@@ -57,6 +63,8 @@ private val SPOTLIGHT_BLUR = 14.dp
 fun LauncherScreen(
     drawerState: LauncherDrawerState,
     calendarState: LauncherDrawerState,
+    standbyState: LauncherDrawerState,
+    standbyViewModel: StandByViewModel,
     calendarViewModel: CalendarViewModel,
     viewModel: HomeViewModel,
     enableWallpaper: Boolean,
@@ -70,12 +78,16 @@ fun LauncherScreen(
 ) {
     val showsDrawer = drawerState.showsDrawer
     val showsCalendar = calendarState.showsDrawer
+    val showsStandBy = standbyState.showsDrawer
+    val showsPage = showsCalendar || showsStandBy
 
     // A drag whose fling never arrives (the launcher went to the background mid-swipe) must not
     // leave the drawer half open, so settle it to the nearer state.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (drawerState.isDragging) drawerState.release(0f)
         if (calendarState.isDragging) calendarState.release(0f)
+        // The phone is unlocked to use it, so it wakes on Home.
+        standbyState.snapClosed()
         viewModel.closeHomeLayers()
     }
 
@@ -101,27 +113,29 @@ fun LauncherScreen(
     BackHandler(enabled = spotlight.isOpen) { spotlight.close() }
 
     // Built just after Home is first drawn: building it when a swipe starts would drop frames.
-    var calendarBuilt by rememberSaveable { mutableStateOf(false) }
+    var pagesBuilt by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         repeat(3) { withFrameNanos {} }
-        calendarBuilt = true
+        pagesBuilt = true
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .observeLauncherTouches(calendarState)
+            .observeLauncherTouches(standbyState)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    translationX = calendarState.progress.coerceIn(0f, 1f) * size.width
+                    translationX = size.width * (calendarState.progress.coerceIn(0f, 1f) -
+                            standbyState.progress.coerceIn(0f, 1f))
                     // Home steps back out of focus behind the search.
                     val blur = spotlightShown.value * SPOTLIGHT_BLUR.toPx()
                     renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Clamp) else null
                 }
-                .hiddenLayer(showsCalendar || showsSpotlight)
+                .hiddenLayer(showsPage || showsSpotlight)
                 .observeLauncherTouches(drawerState)
                 .drawBehind {
                     drawRect(
@@ -157,12 +171,13 @@ fun LauncherScreen(
                     }
             ) {
                 // A menu left open on the layer going to the back closes, as if its screen was left.
-                CompositionLocalProvider(LocalBottomSheetsEnabled provides (!showsDrawer && !showsCalendar)) {
+                CompositionLocalProvider(LocalBottomSheetsEnabled provides (!showsDrawer && !showsPage)) {
                     HomeScreen(
                         viewModel = viewModel,
                         drawerState = drawerState,
                         calendarState = calendarState,
-                        active = !showsDrawer && !showsCalendar,
+                        standbyState = standbyState,
+                        active = !showsDrawer && !showsPage,
                         enableWallpaper = enableWallpaper,
                         statusBarVisible = statusBarVisible,
                         navigationBarVisible = navigationBarVisible,
@@ -200,7 +215,7 @@ fun LauncherScreen(
             }
         }
 
-        if (calendarBuilt) {
+        if (pagesBuilt) {
             val settings = calendarViewModel.settings
             val background = calendarBackground(settings.showWallpaper, settings.dim)
             Box(
@@ -212,13 +227,37 @@ fun LauncherScreen(
                     }
                     .hiddenLayer(!showsCalendar)
                     .drawBehind { drawRect(background) }
-                    .calendarSideSwipes(calendarState)
+                    .pageSideSwipes(calendarState, onLeft = true)
             ) {
                 CalendarPage(
                     viewModel = calendarViewModel,
                     active = showsCalendar,
                     onClose = calendarState::close,
                     onSettingsClick = onCalendarSettingsClick
+                )
+            }
+        }
+
+        if (pagesBuilt) {
+            val view = LocalView.current
+            val host = remember(view, standbyState) { StandByPageHost(view, standbyState::close) }
+            BackHandler(enabled = standbyState.isOpen, onBack = standbyState::close)
+            DisposableEffect(view, showsStandBy) {
+                view.keepScreenOn = showsStandBy
+                onDispose { view.keepScreenOn = false }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        translationX = (1f - standbyState.progress.coerceIn(0f, 1f)) * size.width
+                    }
+                    .hiddenLayer(!showsStandBy)
+                    .pageSideSwipes(standbyState, onLeft = false)
+                    .nestedScroll(remember(standbyState) { StandByExitConnection(standbyState) })
+            ) {
+                StandByRoot(
+                    standbyViewModel.store, standbyViewModel.calendar, host, active = showsStandBy
                 )
             }
         }

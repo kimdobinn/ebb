@@ -53,6 +53,9 @@ import androidx.compose.ui.unit.dp
 import dev.ebb.calendar.CalendarGrid
 import dev.ebb.calendar.CalendarLook
 import dev.ebb.calendar.CalendarStore
+import dev.ebb.calendar.CalendarView
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.unit.Density
 import dev.ebb.calendar.DayNote
 import dev.ebb.calendar.DisplayMode
 import dev.ebb.calendar.RepeatingTask
@@ -65,6 +68,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sign
 
 val WEEK_NUMBER_WIDTH = 16.dp
 private val NUMBER_SPACING = 2.dp
@@ -110,8 +114,12 @@ class WeekScroll(start: LocalDate) {
             show(CalendarGrid.shifted(anchor, if (projected > 0) -1 else 1, look))
             return
         }
-        val target = if (look.displayMode == DisplayMode.FullMonth) 0f
-        else (projected / pitch).roundToInt() * pitch
+        val target = when {
+            look.displayMode == DisplayMode.FullMonth -> 0f
+            // One week fills the screen: a flick is enough to turn it, and turns only one.
+            look.rows == 1 -> if (abs(projected) < pitch * 0.15f) 0f else sign(projected) * pitch
+            else -> (projected / pitch).roundToInt() * pitch
+        }
         var last = offset
         animate(
             initialValue = offset,
@@ -133,6 +141,8 @@ class WeekScroll(start: LocalDate) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun WeekGrid(
+    view: CalendarView,
+    onTodoClick: () -> Unit,
     scroll: WeekScroll,
     store: CalendarStore,
     style: CalendarStyle,
@@ -154,16 +164,9 @@ fun WeekGrid(
         val numbers = look.weekNumbers != WeekNumberMode.Off
         val dayArea = maxWidth - if (numbers) WEEK_NUMBER_WIDTH + style.gap else 0.dp
         val dayWidth = (dayArea - style.gap * (columns - 1)) / columns
-        // The same for every day, so measured once: how wide a line is and how many fit.
+        // The same for every day, so measured once.
         val fit = remember(style, rowHeight, dayWidth, density) {
-            with(density) {
-                val lines = rowHeight - style.padding * 2 - NUMBER_SPACING -
-                        style.header.lineHeight.toDp()
-                LineFit(
-                    widthPx = (dayWidth - style.padding * 2).roundToPx().coerceAtLeast(1),
-                    capacity = (lines.toPx() / style.body.lineHeight.toPx()).toInt().coerceAtLeast(0)
-                )
-            }
+            lineFit(density, style, dayWidth, rowHeight)
         }
 
         Box(
@@ -181,7 +184,15 @@ fun WeekGrid(
             for (index in -1..rows) {
                 val start = first.plusWeeks(index.toLong())
                 key(start) {
-                    WeekRow(
+                    val place = Modifier
+                        .height(rowHeight)
+                        .graphicsLayer { translationY = index * pitchPx + scroll.offset }
+                    if (view != CalendarView.Grid) {
+                        LargeWeek(
+                            view, start, store, style, measurer, today, editing, onAction,
+                            onTodoClick, place
+                        )
+                    } else WeekRow(
                         start = start,
                         store = store,
                         style = style,
@@ -192,9 +203,7 @@ fun WeekGrid(
                         month = anchor.takeIf { look.displayMode == DisplayMode.FullMonth },
                         dayWidth = dayWidth,
                         onAction = onAction,
-                        modifier = Modifier
-                            .height(rowHeight)
-                            .graphicsLayer { translationY = index * pitchPx + scroll.offset }
+                        modifier = place
                     )
                 }
             }
@@ -262,6 +271,96 @@ private fun WeekRow(
 private val DayDescription = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
 private val MonthName = DateTimeFormatter.ofPattern("MMM")
 
+/** A week that fills the screen: a planner of two columns with the to-do list, or a row a day. */
+@Composable
+private fun LargeWeek(
+    view: CalendarView,
+    start: LocalDate,
+    store: CalendarStore,
+    style: CalendarStyle,
+    measurer: TextMeasurer,
+    today: LocalDate,
+    editing: LocalDate?,
+    onAction: (LocalDate, DayAction) -> Unit,
+    onTodoClick: () -> Unit,
+    modifier: Modifier
+) {
+    val large = remember(style) { style.large() }
+    val days = remember(start, style.look) { CalendarGrid.week(start, style.look).days }
+    val active = store.activeTasks
+    val planner = view == CalendarView.Planner
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // In the planner the to-do list takes what the days leave, at least one place.
+        val rows = if (planner) days.size / 2 + 1 else days.size
+        val height = (maxHeight - large.gap * (rows - 1)) / rows
+        val width = if (planner) (maxWidth - large.gap) / 2 else maxWidth
+        val density = LocalDensity.current
+        val fit = remember(large, height, width, density) {
+            lineFit(density, large, width, height, beside = !planner)
+        }
+
+        @Composable
+        fun day(date: LocalDate) = DayCell(
+            date = date,
+            note = store.note(date),
+            tasks = active.filter { it.occurs(date) },
+            isToday = date == today,
+            isEditing = date == editing,
+            dimmed = false,
+            named = true,
+            beside = !planner,
+            style = large,
+            fit = fit,
+            measurer = measurer,
+            onAction = onAction,
+            modifier = Modifier.width(width).height(height)
+        )
+        if (!planner) {
+            Column(verticalArrangement = Arrangement.spacedBy(large.gap)) { days.forEach { day(it) } }
+            return@BoxWithConstraints
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(large.gap)) {
+            Column(verticalArrangement = Arrangement.spacedBy(large.gap)) {
+                days.take(rows).forEach { day(it) }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(large.gap)) {
+                days.drop(rows).forEach { day(it) }
+                TodoCell(store, large, onTodoClick, Modifier.width(width).weight(1f))
+            }
+        }
+    }
+}
+
+/** What is still open, from every sticky. */
+@Composable
+private fun TodoCell(
+    store: CalendarStore, style: CalendarStyle, onClick: () -> Unit, modifier: Modifier
+) {
+    val data = store.data
+    val open = remember(data.todos, data.stickies) {
+        store.stickies.flatMap { store.todos(it.id) }.filter { !it.done && it.text.isNotBlank() }
+    }
+    Column(
+        modifier
+            .calendarTile(style)
+            .clip(style.shape)
+            .clickable(onClickLabel = "To-do list", onClick = onClick)
+            .padding(style.padding)
+            .clipToBounds(),
+        verticalArrangement = Arrangement.spacedBy(NUMBER_SPACING)
+    ) {
+        Text("To-do", style = style.header, color = style.muted, maxLines = 1)
+        if (open.isNotEmpty()) Text(
+            open.joinToString("\n") { "□ ${it.text}" },
+            style = style.body,
+            color = style.text,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+private val BESIDE_WIDTH = 46.dp
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DayCell(
@@ -275,7 +374,11 @@ private fun DayCell(
     fit: LineFit,
     measurer: TextMeasurer,
     onAction: (LocalDate, DayAction) -> Unit,
-    modifier: Modifier
+    modifier: Modifier,
+    /** With the weekday, where no header names it. */
+    named: Boolean = false,
+    /** The date to the left of the lines rather than above them. */
+    beside: Boolean = false
 ) {
     var menu by remember { mutableStateOf(false) }
     val lines = remember(note, tasks, style, fit) { fit.lines(note, tasks, style, measurer) }
@@ -301,15 +404,17 @@ private fun DayCell(
             .padding(style.padding)
             .alpha(if (dimmed) 0.4f else 1f)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(NUMBER_SPACING)) {
+        val number = @Composable {
+            // The 1st shows its month, so the weeks can run on without a title.
+            val day = if (date.dayOfMonth == 1) date.format(MonthName) else date.dayOfMonth.toString()
             Text(
-                // The 1st shows its month, so the weeks can run on without a title.
-                if (date.dayOfMonth == 1) date.format(MonthName) else date.dayOfMonth.toString(),
+                if (!named) day else date.format(WeekdayName) + (if (beside) "\n" else " ") + day,
                 style = style.header,
                 color = style.weekend?.takeIf { date.isWeekend } ?: style.muted,
-                maxLines = 1,
                 softWrap = false
             )
+        }
+        val text = @Composable {
             if (lines.maxLines > 0 && lines.text.isNotEmpty()) {
                 Column {
                     Text(
@@ -331,6 +436,13 @@ private fun DayCell(
                 }
             }
         }
+        if (beside) Row {
+            Box(Modifier.width(BESIDE_WIDTH)) { number() }
+            text()
+        } else Column(verticalArrangement = Arrangement.spacedBy(NUMBER_SPACING)) {
+            number()
+            text()
+        }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DayAction.entries.forEach { action ->
                 DropdownMenuItem(
@@ -343,6 +455,19 @@ private fun DayCell(
 }
 
 private class FittedLines(val text: AnnotatedString, val maxLines: Int, val hidden: Int)
+
+/** How wide a line is in a day of this size, and how many fit. */
+private fun lineFit(
+    density: Density, style: CalendarStyle, width: Dp, height: Dp, beside: Boolean = false
+): LineFit = with(density) {
+    val lines = height - style.padding * 2 -
+            if (beside) 0.dp else NUMBER_SPACING + style.header.lineHeight.toDp()
+    val line = width - style.padding * 2 - if (beside) BESIDE_WIDTH else 0.dp
+    LineFit(
+        widthPx = line.roundToPx().coerceAtLeast(1),
+        capacity = (lines.toPx() / style.body.lineHeight.toPx()).toInt().coerceAtLeast(0)
+    )
+}
 
 private data class LineFit(val widthPx: Int, val capacity: Int) {
     /**

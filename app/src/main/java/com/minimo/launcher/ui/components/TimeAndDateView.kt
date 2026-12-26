@@ -29,7 +29,7 @@ import com.minimo.launcher.utils.HomeClockMode
 import com.minimo.launcher.utils.HomeDateFormat
 import com.minimo.launcher.utils.HomeTimeFormat
 import com.minimo.launcher.utils.defaultHomeDateTextSize
-import dev.ebb.ui.slideToOpen
+import dev.ebb.ui.holdToOpen
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -89,7 +89,7 @@ fun TimeAndDateView(
     ) {
         if (showTime) {
             Text(
-                modifier = Modifier.slideToOpen(onOpen = onClockClick),
+                modifier = Modifier.holdToOpen(onOpen = onClockClick),
                 text = remember(timeText, locale) { withSmallAmPm(timeText, currentDateTime, locale) },
                 // Shrinks where the chosen size would not fit in one line.
                 autoSize = TextAutoSize.StepBased(minOf(24, timeSize).sp, timeSize.sp, 2.sp),
@@ -111,7 +111,7 @@ fun TimeAndDateView(
                     Text(
                         modifier = Modifier
                             .weight(1f, fill = false)
-                            .slideToOpen(onOpen = onDateClick),
+                            .holdToOpen(onOpen = onDateClick),
                         text = dateText,
                         fontSize = dateFontSize,
                         lineHeight = 1.25.em,

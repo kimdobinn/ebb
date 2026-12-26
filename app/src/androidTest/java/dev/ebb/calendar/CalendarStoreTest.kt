@@ -2,6 +2,8 @@ package dev.ebb.calendar
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.ebb.standby.linesOn
+import dev.ebb.standby.upcoming
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -151,5 +153,27 @@ class CalendarStoreTest {
         withContext(Dispatchers.IO) { delay(700) }
         val after = open().data
         assertEquals(before.records.associateBy { it.key }, after.records.associateBy { it.key })
+    }
+
+    @Test
+    fun standbyShowsTheComingDays() = test { store ->
+        store.loaded.await()
+        store.setText(day, "Christmas\n\nCall home")
+        store.setText(day.plusDays(2), "Laundry")
+        store.setText(day.plusDays(7), "Too far")
+        assertEquals(listOf("Christmas", "Call home"), store.linesOn(day))
+        assertEquals(
+            listOf(day to "Christmas", day to "Call home", day.plusDays(2) to "Laundry"),
+            store.upcoming(day, limit = 9).map { it.date to it.text }
+        )
+        assertEquals(1, store.upcoming(day, limit = 1).size)
+    }
+
+    @Test
+    fun aLargeWeekIsOneScreen() {
+        val look = CalendarLook(displayMode = DisplayMode.FullMonth, rows = 6, pastWeeks = 3).oneWeek()
+        assertEquals(1, CalendarGrid.rowCount(day, look))
+        assertEquals(LocalDate.of(2026, 12, 21), CalendarGrid.firstWeek(day, look))
+        assertEquals(day.plusWeeks(1), CalendarGrid.shifted(day, 1, look))
     }
 }

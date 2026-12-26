@@ -23,6 +23,7 @@ import com.minimo.launcher.utils.HomeTimeFormat
 import com.minimo.launcher.utils.MinimoSettingsPosition
 import com.minimo.launcher.utils.ScreenOrientation
 import com.minimo.launcher.utils.SearchMode
+import dev.ebb.home.HomeBox
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.enums.enumEntries
@@ -181,7 +182,7 @@ class PreferenceHelper @Inject constructor(
         batteryAppPreference = this[Prefs.batteryApp],
         calendarAppPreference = this[Prefs.calendarApp],
         screenTimeAppPreference = this[Prefs.screenTimeApp],
-        swipeLeftAppPreference = this[Prefs.swipeLeftApp],
+        homeBox = this[Prefs.homeBox],
         enableFastScroller = this[Prefs.enableFastScroller],
         fastScrollerAlignment = this[Prefs.fastScrollerAlignment],
         compactAppTouchArea = this[Prefs.compactAppTouchArea],
@@ -299,6 +300,7 @@ object Prefs {
     val notificationDot = boolPref("KEY_NOTIFICATION_DOT", false)
     val minimoSettingsPosition =
         enumPref("KEY_MINIMO_SETTINGS_POSITION", MinimoSettingsPosition.Auto)
+    val homeBox = enumPref("KEY_HOME_BOX", HomeBox.Soft)
     val hideSettingsIcon = boolPref("KEY_HIDE_SETTINGS_ICON", false)
 
     // Clock and widgets
@@ -337,8 +339,5 @@ object Prefs {
     val batteryApp = stringPref("KEY_BATTERY_APP_PREFERENCE")
     val calendarApp = stringPref("KEY_CALENDAR_APP_PREFERENCE")
     val screenTimeApp = stringPref("KEY_SCREEN_TIME_APP_PREFERENCE")
-    // Was the swipe to the right until 0.4.0 turned the swipes around.
-    val swipeLeftApp = stringPref("KEY_SWIPE_RIGHT_APP_PREFERENCE")
-    val appTargets =
-        listOf(clockApp, batteryApp, calendarApp, screenTimeApp, swipeLeftApp)
+    val appTargets = listOf(clockApp, batteryApp, calendarApp, screenTimeApp)
 }
