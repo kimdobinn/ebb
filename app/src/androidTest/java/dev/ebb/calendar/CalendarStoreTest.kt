@@ -2,6 +2,8 @@ package dev.ebb.calendar
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.ebb.calendar.ui.WeekScroll
+import dev.ebb.calendar.ui.daysShown
 import dev.ebb.standby.linesOn
 import dev.ebb.standby.upcoming
 import kotlinx.coroutines.CoroutineScope
@@ -175,5 +177,24 @@ class CalendarStoreTest {
         assertEquals(1, CalendarGrid.rowCount(day, look))
         assertEquals(LocalDate.of(2026, 12, 21), CalendarGrid.firstWeek(day, look))
         assertEquals(day.plusWeeks(1), CalendarGrid.shifted(day, 1, look))
+    }
+
+    @Test
+    fun largeViewsMoveARowAtATime() {
+        val look = CalendarLook().oneWeek()
+        val scroll = WeekScroll(day)
+        fun move(view: CalendarView, rows: Int, weekRows: Int): Pair<LocalDate, LocalDate> {
+            scroll.dragBy(-100f * rows, 100f, look, weekRows)
+            return view.daysShown(scroll, look)
+        }
+        val monday = LocalDate.of(2026, 12, 21)
+        assertEquals(monday to monday.plusDays(6), CalendarView.Planner.daysShown(scroll, look))
+        assertEquals(monday.plusDays(2) to monday.plusDays(8), move(CalendarView.Planner, 1, 4))
+        // The row with the to-do list has one day, so the next week starts at the left again.
+        assertEquals(monday.plusDays(6) to monday.plusDays(12), move(CalendarView.Planner, 2, 4))
+        assertEquals(monday.plusDays(7) to monday.plusDays(13), move(CalendarView.Planner, 1, 4))
+        assertEquals(monday to monday.plusDays(6), move(CalendarView.Planner, -4, 4))
+        assertEquals(monday.plusDays(1) to monday.plusDays(7), move(CalendarView.Days, 1, 7))
+        assertEquals(monday.plusDays(-2) to monday.plusDays(4), move(CalendarView.Days, -3, 7))
     }
 }

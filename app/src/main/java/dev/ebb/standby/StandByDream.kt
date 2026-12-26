@@ -4,7 +4,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.ebb.calendar.CalendarStore
 import javax.inject.Inject
 import android.service.dreams.DreamService
-import android.view.WindowManager
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.Lifecycle
@@ -79,11 +78,6 @@ class StandByDream : DreamService(), LifecycleOwner, SavedStateRegistryOwner, Vi
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
         viewModelStore.clear()
         super.onDestroy()
-    }
-
-    override fun setBrightness(level: Float?) {
-        val window = window ?: return
-        window.setBrightness(level)
     }
 
     override fun close() = finish()

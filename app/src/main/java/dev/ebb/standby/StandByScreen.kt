@@ -1,7 +1,6 @@
 package dev.ebb.standby
 
 import android.os.SystemClock
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntOffsetAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -14,12 +13,10 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -27,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -46,7 +42,7 @@ fun StandByRoot(
     calendar: CalendarStore,
     host: StandByHost,
     modifier: Modifier = Modifier,
-    // Beside Home it is built before it is seen; the light sensor and brightness wait for that.
+    // Beside Home it is built before it is seen; the light sensor waits for that.
     active: Boolean = true
 ) {
     val settings by store.settings.collectAsStateWithLifecycle(initialValue = null)
@@ -68,28 +64,8 @@ private fun StandByScreen(
     val onBattery = !battery.charging
     val palette = if (night) Palette.Night else Palette.day(Color(settings.accent))
 
-    // Any touch counts as interaction; a while without one dims the display.
+    // Any touch counts as interaction. The brightness is always left to the phone.
     var lastTouch by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    var idle by remember { mutableStateOf(false) }
-    LaunchedEffect(lastTouch, active) {
-        idle = false
-        if (!active) return@LaunchedEffect
-        delay(IDLE_AFTER_MS)
-        idle = true
-    }
-
-    val brightness = when {
-        !active -> null
-        night -> 0f
-        idle && onBattery -> 0.03f
-        else -> null
-    }
-    DisposableEffect(brightness) {
-        host.setBrightness(brightness)
-        onDispose { }
-    }
-    DisposableEffect(Unit) { onDispose { host.setBrightness(null) } }
-
     // Off power the phone is let go to sleep: after a while untouched, or when the battery runs low.
     val close by rememberUpdatedState(host::close)
     LaunchedEffect(active, lastTouch, onBattery, settings.batteryTimeoutMinutes) {
@@ -106,7 +82,6 @@ private fun StandByScreen(
     }
 
     val now by rememberNow(everySecond = active && !onBattery)
-    val alpha by animateFloatAsState(if (idle) IDLE_ALPHA else 1f, tween(1500), label = "idle")
 
     CompositionLocalProvider(LocalPalette provides palette) {
         BoxWithConstraints(
@@ -121,7 +96,6 @@ private fun StandByScreen(
                         }
                     }
                 }
-                .graphicsLayer { this.alpha = alpha }
         ) {
             val portrait = maxHeight > maxWidth
             BurnInShift {
@@ -183,6 +157,3 @@ private val ShiftPath = listOf(
     0 to 0, 1 to 0, 1 to 1, 0 to 1, -1 to 1, -1 to 0, -1 to -1, 0 to -1, 1 to -1, 2 to 0, 0 to 2,
     -2 to 0, 0 to -2
 )
-
-private const val IDLE_AFTER_MS = 30_000L
-private const val IDLE_ALPHA = 0.7f

@@ -38,7 +38,7 @@ import dev.ebb.calendar.ui.CalendarPage
 import dev.ebb.calendar.ui.calendarBackground
 import dev.ebb.home.SpotlightLayer
 import dev.ebb.home.animateSpotlight
-import dev.ebb.standby.StandByPageHost
+import dev.ebb.standby.StandByHost
 import dev.ebb.standby.StandByRoot
 import dev.ebb.standby.StandByViewModel
 import dev.ebb.ui.LocalBackdrop
@@ -240,7 +240,7 @@ fun LauncherScreen(
 
         if (pagesBuilt) {
             val view = LocalView.current
-            val host = remember(view, standbyState) { StandByPageHost(view, standbyState::close) }
+            val host = remember(standbyState) { StandByHost(standbyState::close) }
             BackHandler(enabled = standbyState.isOpen, onBack = standbyState::close)
             DisposableEffect(view, showsStandBy) {
                 view.keepScreenOn = showsStandBy

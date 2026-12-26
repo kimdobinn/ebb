@@ -53,7 +53,7 @@ fun StandBySettingsScreen(store: StandByStore, onBackClick: () -> Unit) {
         ) { accent -> store.update { it.copy(accent = accent) } }
         SettingsChoice(
             "Red in the Dark", settings.nightMode, NightMode.entries, label = { it.label },
-            subtitle = "Dim and red, so it does not light the room"
+            subtitle = "Red on black when the room is dark"
         ) { mode -> store.update { it.copy(nightMode = mode) } }
 
         SettingsSection("On Its Side")

@@ -44,8 +44,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -208,19 +206,6 @@ fun HomeScreen(
     if (!active) return
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        AnimatedVisibility(
-            nestedScrollConnection.waitsForSecond && !edit.isActive, enter = fadeIn(), exit = fadeOut()
-        ) {
-            Text(
-                "Swipe up again for all apps",
-                color = (if (!state.enableWallpaper) MaterialTheme.colorScheme.onSurface
-                else if (state.lightTextOnWallpaper) Color.White else Color.Black).copy(alpha = 0.75f),
-                fontSize = 13.sp,
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(bottom = 10.dp)
-            )
-        }
         AnimatedVisibility(
             edit.isActive,
             enter = fadeIn() + slideInVertically { it / 2 },

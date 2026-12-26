@@ -134,10 +134,15 @@ fun CalendarPage(
         ) {
             TopBar(
                 style = style,
-                title = title(scroll.anchor, today, style, view),
+                title = title(scroll, today, style, view),
                 // On its side there is only the grid.
                 view = view.takeIf { !onItsSide },
-                onViewChange = { todoOpen = false; settings.changeView(it) },
+                onViewChange = {
+                    todoOpen = false
+                    // From the top of the same week.
+                    scroll.show(scroll.anchor)
+                    settings.changeView(it)
+                },
                 todoOpen = todoOpen,
                 onTitleClick = { todoOpen = false; scroll.show(today) },
                 onJumpClick = { picking = true },
@@ -154,20 +159,18 @@ fun CalendarPage(
             if (todoOpen) {
                 TodoPanel(store, style, Modifier.weight(1f))
             } else {
-                if (view == CalendarView.Grid) WeekdayHeader(style, today)
-                WeekGrid(
-                    view = view,
-                    onTodoClick = { edit(null); todoOpen = true },
-                    scroll = scroll,
-                    store = store,
-                    style = style,
-                    today = today,
-                    editing = editing,
-                    onAction = ::onAction,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                )
+                val place = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                if (view == CalendarView.Grid) {
+                    WeekdayHeader(style, today)
+                    WeekGrid(scroll, store, style, today, editing, ::onAction, place)
+                } else {
+                    LargeDays(
+                        view, scroll, store, style, today, editing, ::onAction,
+                        onTodoClick = { edit(null); todoOpen = true }, place
+                    )
+                }
             }
         }
 
@@ -229,14 +232,13 @@ private val LastDayFormat = DateTimeFormatter.ofPattern("d")
 private val MonthFormat = DateTimeFormatter.ofPattern("MMMM yyyy")
 
 private fun title(
-    anchor: LocalDate, today: LocalDate, style: CalendarStyle, view: CalendarView
+    scroll: WeekScroll, today: LocalDate, style: CalendarStyle, view: CalendarView
 ): String =
     if (view != CalendarView.Grid) {
-        val days = CalendarGrid.week(CalendarGrid.weekStart(anchor, style.look), style.look).days
-        val last = days.last()
-        days.first().format(DayFormat) + " – " +
-                last.format(if (last.month == days.first().month) LastDayFormat else DayFormat)
-    } else if (style.look.displayMode == DisplayMode.FullMonth) anchor.format(MonthFormat)
+        val (first, last) = view.daysShown(scroll, style.look)
+        first.format(DayFormat) + " – " +
+                last.format(if (last.month == first.month) LastDayFormat else DayFormat)
+    } else if (style.look.displayMode == DisplayMode.FullMonth) scroll.anchor.format(MonthFormat)
     else "Today is ${today.format(TodayFormat)}"
 
 @Composable

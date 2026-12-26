@@ -58,10 +58,6 @@ class StandByActivity : ComponentActivity(), StandByHost {
         if (auto && !isChangingConfigurations) finish()
     }
 
-    override fun setBrightness(level: Float?) {
-        window.setBrightness(level)
-    }
-
     override fun close() {
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         finish()

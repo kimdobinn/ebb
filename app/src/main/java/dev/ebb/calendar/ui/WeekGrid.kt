@@ -27,6 +27,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -68,7 +69,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlin.math.sign
 
 val WEEK_NUMBER_WIDTH = 16.dp
 private val NUMBER_SPACING = 2.dp
@@ -89,37 +89,45 @@ class WeekScroll(start: LocalDate) {
     var offset by mutableFloatStateOf(0f)
         private set
 
+    /** In the views with large days: which of the week's rows is at the top. */
+    var row by mutableIntStateOf(0)
+        private set
+
     fun show(date: LocalDate) {
         anchor = date
+        row = 0
         offset = 0f
     }
 
-    internal fun dragBy(delta: Float, pitch: Float, look: CalendarLook) {
+    /** Moves with the finger, a row at a time; a week has [weekRows] of them. */
+    internal fun dragBy(delta: Float, pitch: Float, look: CalendarLook, weekRows: Int = 1) {
         offset += delta
         if (look.displayMode != DisplayMode.CrossMonth || pitch <= 0f) return
         while (offset >= pitch) {
-            anchor = anchor.minusWeeks(1)
+            step(-1, weekRows)
             offset -= pitch
         }
         while (offset <= -pitch) {
-            anchor = anchor.plusWeeks(1)
+            step(1, weekRows)
             offset += pitch
         }
     }
 
-    internal suspend fun settle(velocity: Float, pitch: Float, look: CalendarLook) {
+    private fun step(rows: Int, weekRows: Int) {
+        val next = row + rows
+        anchor = anchor.plusWeeks(next.floorDiv(weekRows).toLong())
+        row = next.mod(weekRows)
+    }
+
+    internal suspend fun settle(velocity: Float, pitch: Float, look: CalendarLook, weekRows: Int = 1) {
         if (pitch <= 0f) return
         val projected = offset + velocity * FLING_SECONDS
         if (look.displayMode == DisplayMode.FullMonth && abs(projected) > pitch * 0.6f) {
             show(CalendarGrid.shifted(anchor, if (projected > 0) -1 else 1, look))
             return
         }
-        val target = when {
-            look.displayMode == DisplayMode.FullMonth -> 0f
-            // One week fills the screen: a flick is enough to turn it, and turns only one.
-            look.rows == 1 -> if (abs(projected) < pitch * 0.15f) 0f else sign(projected) * pitch
-            else -> (projected / pitch).roundToInt() * pitch
-        }
+        val target = if (look.displayMode == DisplayMode.FullMonth) 0f
+        else (projected / pitch).roundToInt() * pitch
         var last = offset
         animate(
             initialValue = offset,
@@ -127,7 +135,7 @@ class WeekScroll(start: LocalDate) {
             initialVelocity = velocity,
             animationSpec = spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow, 0.5f)
         ) { value, _ ->
-            dragBy(value - last, pitch, look)
+            dragBy(value - last, pitch, look, weekRows)
             last = value
         }
         offset = 0f
@@ -141,8 +149,6 @@ class WeekScroll(start: LocalDate) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun WeekGrid(
-    view: CalendarView,
-    onTodoClick: () -> Unit,
     scroll: WeekScroll,
     store: CalendarStore,
     style: CalendarStyle,
@@ -187,12 +193,7 @@ fun WeekGrid(
                     val place = Modifier
                         .height(rowHeight)
                         .graphicsLayer { translationY = index * pitchPx + scroll.offset }
-                    if (view != CalendarView.Grid) {
-                        LargeWeek(
-                            view, start, store, style, measurer, today, editing, onAction,
-                            onTodoClick, place
-                        )
-                    } else WeekRow(
+                    WeekRow(
                         start = start,
                         store = store,
                         style = style,
@@ -270,62 +271,102 @@ private fun WeekRow(
 
 private val DayDescription = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
 private val MonthName = DateTimeFormatter.ofPattern("MMM")
+private val MonthDay = DateTimeFormatter.ofPattern("MMM d")
 
-/** A week that fills the screen: a planner of two columns with the to-do list, or a row a day. */
+/** The days in a row of a large view: two in the planner, one in the list. */
+private fun CalendarView.rowDays() = if (this == CalendarView.Planner) 2 else 1
+
+/** The planner's last row has the to-do list after the days. */
+private fun CalendarView.weekRows(days: Int) =
+    if (this == CalendarView.Planner) days / 2 + 1 else days
+
+/** The first and last day on the screen in a large view. */
+fun CalendarView.daysShown(scroll: WeekScroll, look: CalendarLook): Pair<LocalDate, LocalDate> {
+    val start = CalendarGrid.weekStart(scroll.anchor, look)
+    val week = CalendarGrid.week(start, look).days
+    val days = week + week.map { it.plusWeeks(1) }
+    // As many rows as a week has are shown, so it is always a week's days.
+    val first = minOf(scroll.row * rowDays(), week.size)
+    return days[first] to days[first + week.size - 1]
+}
+
+/** Large days, a week's worth at once: the planner in twos with the to-do list, or a row a day. */
 @Composable
-private fun LargeWeek(
+fun LargeDays(
     view: CalendarView,
-    start: LocalDate,
+    scroll: WeekScroll,
     store: CalendarStore,
     style: CalendarStyle,
-    measurer: TextMeasurer,
     today: LocalDate,
     editing: LocalDate?,
     onAction: (LocalDate, DayAction) -> Unit,
     onTodoClick: () -> Unit,
-    modifier: Modifier
+    modifier: Modifier = Modifier
 ) {
     val large = remember(style) { style.large() }
-    val days = remember(start, style.look) { CalendarGrid.week(start, style.look).days }
-    val active = store.activeTasks
+    val look = style.look
+    val measurer = rememberTextMeasurer(cacheSize = 64)
     val planner = view == CalendarView.Planner
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        // In the planner the to-do list takes what the days leave, at least one place.
-        val rows = if (planner) days.size / 2 + 1 else days.size
-        val height = (maxHeight - large.gap * (rows - 1)) / rows
-        val width = if (planner) (maxWidth - large.gap) / 2 else maxWidth
+    val rowDays = view.rowDays()
+    BoxWithConstraints(modifier.clipToBounds()) {
+        val first = CalendarGrid.weekStart(scroll.anchor, look)
+        val rows = view.weekRows(CalendarGrid.week(first, look).days.size)
+        val pitch = (maxHeight + large.gap) / rows
+        val height = pitch - large.gap
+        val width = (maxWidth - large.gap * (rowDays - 1)) / rowDays
         val density = LocalDensity.current
+        val pitchPx = with(density) { pitch.toPx() }
         val fit = remember(large, height, width, density) {
             lineFit(density, large, width, height, beside = !planner)
         }
-
-        @Composable
-        fun day(date: LocalDate) = DayCell(
-            date = date,
-            note = store.note(date),
-            tasks = active.filter { it.occurs(date) },
-            isToday = date == today,
-            isEditing = date == editing,
-            dimmed = false,
-            named = true,
-            beside = !planner,
-            style = large,
-            fit = fit,
-            measurer = measurer,
-            onAction = onAction,
-            modifier = Modifier.width(width).height(height)
-        )
-        if (!planner) {
-            Column(verticalArrangement = Arrangement.spacedBy(large.gap)) { days.forEach { day(it) } }
-            return@BoxWithConstraints
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(large.gap)) {
-            Column(verticalArrangement = Arrangement.spacedBy(large.gap)) {
-                days.take(rows).forEach { day(it) }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(large.gap)) {
-                days.drop(rows).forEach { day(it) }
-                TodoCell(store, large, onTodoClick, Modifier.width(width).weight(1f))
+        val active = store.activeTasks
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .fillMaxHeight()
+                .draggable(
+                    state = rememberDraggableState { scroll.dragBy(it, pitchPx, look, rows) },
+                    orientation = Orientation.Vertical,
+                    onDragStopped = { velocity -> scroll.settle(velocity, pitchPx, look, rows) }
+                )
+        ) {
+            for (index in -1..rows) {
+                val place = scroll.row + index
+                val start = first.plusWeeks(place.floorDiv(rows).toLong())
+                val row = place.mod(rows)
+                key(start, row) {
+                    val days = remember(start, row, look, rowDays) {
+                        CalendarGrid.week(start, look).days.drop(row * rowDays).take(rowDays)
+                    }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(height)
+                            .graphicsLayer { translationY = index * pitchPx + scroll.offset },
+                        horizontalArrangement = Arrangement.spacedBy(large.gap)
+                    ) {
+                        days.forEach { date ->
+                            DayCell(
+                                date = date,
+                                note = store.note(date),
+                                tasks = active.filter { it.occurs(date) },
+                                isToday = date == today,
+                                isEditing = date == editing,
+                                dimmed = false,
+                                named = true,
+                                beside = !planner,
+                                style = large,
+                                fit = fit,
+                                measurer = measurer,
+                                onAction = onAction,
+                                modifier = Modifier.width(width)
+                            )
+                        }
+                        if (planner && row == rows - 1) {
+                            TodoCell(store, large, onTodoClick, Modifier.weight(1f).fillMaxHeight())
+                        }
+                    }
+                }
             }
         }
     }
@@ -406,7 +447,8 @@ private fun DayCell(
     ) {
         val number = @Composable {
             // The 1st shows its month, so the weeks can run on without a title.
-            val day = if (date.dayOfMonth == 1) date.format(MonthName) else date.dayOfMonth.toString()
+            val day = if (date.dayOfMonth != 1) date.dayOfMonth.toString()
+            else date.format(if (named) MonthDay else MonthName)
             Text(
                 if (!named) day else date.format(WeekdayName) + (if (beside) "\n" else " ") + day,
                 style = style.header,
