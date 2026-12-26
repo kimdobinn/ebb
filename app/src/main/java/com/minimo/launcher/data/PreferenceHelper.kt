@@ -23,6 +23,7 @@ import com.minimo.launcher.utils.HomeTimeFormat
 import com.minimo.launcher.utils.MinimoSettingsPosition
 import com.minimo.launcher.utils.ScreenOrientation
 import com.minimo.launcher.utils.SearchMode
+import dev.ebb.home.HomeLayout
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.enums.enumEntries
@@ -150,6 +151,7 @@ class PreferenceHelper @Inject constructor(
         homeTextSize = this[Prefs.homeTextSize],
         drawerTextSize = this[Prefs.drawerTextSize],
         autoOpenKeyboardAllApps = this[Prefs.autoOpenKeyboardAllApps],
+        homeLayout = this[Prefs.homeLayout],
         homeClockMode = this[Prefs.homeClockMode],
         timeFormat = this[Prefs.timeFormat],
         showBatteryLevel = this[Prefs.showBatteryLevel],
@@ -302,6 +304,7 @@ object Prefs {
 
     // Clock and widgets
     val showHomeClock = boolPref("KEY_SHOW_HOME_CLOCK", false)
+    val homeLayout = enumPref("KEY_HOME_LAYOUT", HomeLayout.Classic)
     val homeClockAlignment = enumPref("KEY_HOME_CLOCK_ALIGNMENT", HomeClockAlignment.Start)
     val homeClockMode = enumPref("KEY_HOME_CLOCK_MODE", HomeClockMode.Full)
     val timeFormat = enumPref("KEY_TIME_FORMAT", HomeTimeFormat.TwelveHour)

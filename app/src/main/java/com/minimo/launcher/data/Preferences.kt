@@ -1,5 +1,6 @@
 package com.minimo.launcher.data
 
+import dev.ebb.home.HomeLayout
 import com.minimo.launcher.ui.theme.CustomColors
 import com.minimo.launcher.ui.theme.ThemeMode
 import com.minimo.launcher.utils.AppIconAlignment
@@ -48,6 +49,7 @@ data class HomePreferences(
     val drawerAppsAlignmentHorizontal: HomeAppsAlignmentHorizontal,
     val homeAppsAlignmentVertical: HomeAppsAlignmentVertical,
     val drawerAppsAlignmentVertical: HomeAppsAlignmentVertical,
+    val homeLayout: HomeLayout,
     val homeClockAlignment: HomeClockAlignment,
     val showHomeClock: Boolean,
     val homeTimeTextSize: Int?,

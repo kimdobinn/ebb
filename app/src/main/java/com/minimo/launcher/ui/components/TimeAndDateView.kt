@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -29,13 +31,20 @@ import com.minimo.launcher.utils.HomeClockMode
 import com.minimo.launcher.utils.HomeDateFormat
 import com.minimo.launcher.utils.HomeTimeFormat
 import com.minimo.launcher.utils.defaultHomeDateTextSize
+import dev.ebb.home.HomeLayout
+import dev.ebb.home.StackedClock
+import dev.ebb.home.stackedTime
 import dev.ebb.ui.holdToOpen
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+// The most of the screen the stacked clock takes, so some apps always fit below it.
+private const val STACKED_HEIGHT = 0.36f
+
 @Composable
 fun TimeAndDateView(
+    layout: HomeLayout,
     horizontalAlignment: Alignment.Horizontal,
     showHomeClock: Boolean,
     clockMode: HomeClockMode,
@@ -78,6 +87,7 @@ fun TimeAndDateView(
     } else {
         defaultHomeDateTextSize(showHomeClock, clockMode)
     }).sp
+    val dateColor = textColor.copy(alpha = textColor.alpha * layout.dateAlpha)
     val dateFontWeight =
         if (showDate && clockMode == HomeClockMode.DateOnly) FontWeight.Bold else null
     val timeFontFamily = timeFont?.let { rememberFontFamily(it) ?: FontFamily.Default }
@@ -88,20 +98,41 @@ fun TimeAndDateView(
         modifier = Modifier.fillMaxWidth()
     ) {
         if (showTime) {
-            Text(
-                modifier = Modifier.holdToOpen(onOpen = onClockClick),
-                text = remember(timeText, locale) { withSmallAmPm(timeText, currentDateTime, locale) },
-                // Shrinks where the chosen size would not fit in one line.
-                autoSize = TextAutoSize.StepBased(minOf(24, timeSize).sp, timeSize.sp, 2.sp),
-                maxLines = 1,
-                softWrap = false,
-                lineHeight = 1.1.em,
-                letterSpacing = (-0.02).em,
-                fontWeight = FontWeight.Bold,
-                fontFamily = timeFontFamily,
-                color = textColor,
-                style = LocalTextStyle.current.copy(shadow = textShadow)
-            )
+            if (layout == HomeLayout.Stacked) {
+                val (hour, minute) = remember(currentDateTime, timeFormat, locale) {
+                    stackedTime(currentDateTime.toLocalTime(), timeFormat.is24Hour, locale)
+                }
+                val screenHeight = with(LocalDensity.current) {
+                    LocalWindowInfo.current.containerSize.height.toDp()
+                }
+                StackedClock(
+                    hour, minute,
+                    size = (timeSize * layout.clockScale).sp,
+                    maxHeight = screenHeight * STACKED_HEIGHT,
+                    fontFamily = timeFontFamily,
+                    color = textColor,
+                    shadow = textShadow,
+                    description = timeText,
+                    modifier = Modifier.holdToOpen(onOpen = onClockClick)
+                )
+                // The digits fill their place; lines of text bring some room of their own.
+                Spacer(Modifier.height(12.dp))
+            } else {
+                Text(
+                    modifier = Modifier.holdToOpen(onOpen = onClockClick),
+                    text = remember(timeText, locale) { withSmallAmPm(timeText, currentDateTime, locale) },
+                    // Shrinks where the chosen size would not fit in one line.
+                    autoSize = TextAutoSize.StepBased(minOf(24, timeSize).sp, (timeSize * layout.clockScale).sp, 2.sp),
+                    maxLines = 1,
+                    softWrap = false,
+                    lineHeight = 1.1.em,
+                    letterSpacing = (-0.02).em,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = timeFontFamily,
+                    color = textColor,
+                    style = LocalTextStyle.current.copy(shadow = textShadow)
+                )
+            }
         }
         if (showDate || showBatteryLevel) {
             // Preserve the existing date spacing; a battery on its own needs no top gap.
@@ -116,7 +147,7 @@ fun TimeAndDateView(
                         fontSize = dateFontSize,
                         lineHeight = 1.25.em,
                         fontWeight = dateFontWeight,
-                        color = textColor,
+                        color = dateColor,
                         style = LocalTextStyle.current.copy(shadow = textShadow)
                     )
                 }
@@ -126,7 +157,7 @@ fun TimeAndDateView(
                         "  |  ",
                         fontSize = dateFontSize,
                         fontWeight = dateFontWeight,
-                        color = textColor,
+                        color = dateColor,
                         style = LocalTextStyle.current.copy(shadow = textShadow)
                     )
                 }
@@ -135,7 +166,7 @@ fun TimeAndDateView(
                     BatteryPercentView(
                         fontSize = dateFontSize,
                         fontWeight = dateFontWeight,
-                        textColor = textColor,
+                        textColor = dateColor,
                         textShadow = textShadow,
                         onClick = onBatteryClick
                     )

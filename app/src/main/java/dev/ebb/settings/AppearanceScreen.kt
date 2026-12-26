@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,7 +74,10 @@ import com.minimo.launcher.ui.theme.themeColorScheme
 import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.IconPackOption
 import com.minimo.launcher.utils.StringUtils
+import dev.ebb.home.HomeLayout
+import dev.ebb.home.StackedClock
 import dev.ebb.ui.ColorRow
+import dev.ebb.ui.LocalBackdrop
 import dev.ebb.ui.EbbFonts
 import dev.ebb.ui.FontStyleGroup
 import dev.ebb.ui.SettingsChoice
@@ -93,7 +99,8 @@ fun AppearanceScreen(
     viewModel: CustomisationViewModel,
     onBackClick: () -> Unit,
     onThemeClick: () -> Unit,
-    onFontClick: () -> Unit
+    onFontClick: () -> Unit,
+    onLayoutClick: () -> Unit
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -115,6 +122,10 @@ fun AppearanceScreen(
             value = fontLabel(state.fontPreference, state.customFonts),
             valueFont = rememberFontFamily(state.fontPreference),
             modifier = Modifier.clickable(onClick = onFontClick)
+        )
+        SettingsRow(
+            "Home Layout", value = state.homeLayout.label,
+            modifier = Modifier.clickable(onClick = onLayoutClick)
         )
         SettingsSlider(
             stringResource(R.string.text_size), state.textSize.toInt(),
@@ -296,6 +307,93 @@ private fun ThemeCard(
             fontWeight = if (selected) FontWeight.Bold else null,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 2.dp, top = 6.dp, bottom = 4.dp)
+        )
+    }
+}
+
+/** Every layout of Home as a small picture, in the theme and font as they are. */
+@Composable
+fun LayoutScreen(viewModel: CustomisationViewModel, onBackClick: () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    SettingsFrame("Home Layout", onBackClick) {
+        if (!state.initialLoaded) return@SettingsFrame
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(116.dp),
+            modifier = Modifier.weight(1f),
+            contentPadding = listPadding(horizontal = SettingsSpacing),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(HomeLayout.entries, key = { it.name }) { layout ->
+                LayoutCard(layout, layout == state.homeLayout, state.showAppIcons) {
+                    viewModel.onHomeLayoutChanged(layout)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LayoutCard(layout: HomeLayout, selected: Boolean, icons: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val backdrop = LocalBackdrop.current
+    val shape = RoundedCornerShape(18.dp)
+    Column(Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.52f)
+                .border(
+                    if (selected) 3.dp else 1.dp,
+                    if (selected) colors.primary else colors.onSurface.copy(alpha = 0.2f), shape
+                )
+                .padding(if (selected) 5.dp else 0.dp)
+                .clip(shape)
+                .background(colors.surface)
+                .drawBehind { backdrop?.paint?.invoke(this) }
+                .padding(horizontal = 14.dp, vertical = 18.dp)
+        ) {
+            val clock = 28 * layout.clockScale
+            if (layout == HomeLayout.Stacked) {
+                StackedClock(
+                    "09", "41", clock.sp, maxHeight = 100.dp, LocalTextStyle.current.fontFamily,
+                    colors.onSurface, shadow = null, description = "9:41"
+                )
+                Spacer(Modifier.height(5.dp))
+            } else {
+                Text(
+                    "9:41", fontSize = clock.sp, lineHeight = clock.sp * 1.1f,
+                    fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false
+                )
+            }
+            Text(
+                "Sat, 26 December", fontSize = 8.sp, lineHeight = 11.sp, maxLines = 1, softWrap = false,
+                color = colors.onSurface.copy(alpha = layout.dateAlpha)
+            )
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(
+                    7.dp, if (layout == HomeLayout.Classic) Alignment.CenterVertically else Alignment.Bottom
+                )
+            ) {
+                listOf("Phone", "Messages", "Maps", "Notes", "Music").forEach { app ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (icons) Box(
+                            Modifier
+                                .padding(end = 6.dp)
+                                .size(11.dp)
+                                .background(colors.onSurface.copy(alpha = 0.3f), CircleShape)
+                        )
+                        Text(app, fontSize = 10.sp, lineHeight = 12.sp)
+                    }
+                }
+            }
+        }
+        Text(
+            layout.label,
+            fontSize = settingsSmallTextSize(),
+            fontWeight = if (selected) FontWeight.Bold else null,
             modifier = Modifier.padding(start = 2.dp, top = 6.dp, bottom = 4.dp)
         )
     }

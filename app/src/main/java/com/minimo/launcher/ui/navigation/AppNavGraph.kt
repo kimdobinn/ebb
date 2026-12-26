@@ -32,6 +32,7 @@ import dev.ebb.settings.AppearanceScreen
 import dev.ebb.standby.StandBySettingsScreen
 import dev.ebb.standby.StandByViewModel
 import dev.ebb.settings.FontScreen
+import dev.ebb.settings.LayoutScreen
 import dev.ebb.settings.HomeScreenSettings
 import dev.ebb.settings.SettingsScreen
 import dev.ebb.settings.ThemeScreen
@@ -44,6 +45,7 @@ object Routes {
     const val SETTINGS_APPEARANCE = "SETTINGS_APPEARANCE"
     const val SETTINGS_THEME = "SETTINGS_THEME"
     const val SETTINGS_FONT = "SETTINGS_FONT"
+    const val SETTINGS_HOME_LAYOUT = "SETTINGS_HOME_LAYOUT"
     const val SETTINGS_HOME_SCREEN = "SETTINGS_HOME_SCREEN"
     const val SETTINGS_APP_LIST = "SETTINGS_APP_LIST"
     const val SETTINGS_CALENDAR = "SETTINGS_CALENDAR"
@@ -189,11 +191,15 @@ fun AppNavGraph(
                 viewModel = hiltViewModel(it),
                 onBackClick = onBackPressed,
                 onThemeClick = { navController.navigate(Routes.SETTINGS_THEME) },
-                onFontClick = { navController.navigate(Routes.SETTINGS_FONT) }
+                onFontClick = { navController.navigate(Routes.SETTINGS_FONT) },
+                onLayoutClick = { navController.navigate(Routes.SETTINGS_HOME_LAYOUT) }
             )
         }
         screen(route = Routes.SETTINGS_STANDBY) {
             StandBySettingsScreen(standbyViewModel.store, onBackClick = onBackPressed)
+        }
+        screen(route = Routes.SETTINGS_HOME_LAYOUT) {
+            LayoutScreen(viewModel = hiltViewModel(it), onBackClick = onBackPressed)
         }
         screen(route = Routes.SETTINGS_THEME) {
             ThemeScreen(viewModel = hiltViewModel(it), onBackClick = onBackPressed)

@@ -13,6 +13,7 @@ import com.minimo.launcher.utils.HomeTimeFormat
 import com.minimo.launcher.utils.MinimoSettingsPosition
 import com.minimo.launcher.utils.PrivateSpaceState
 import com.minimo.launcher.utils.SearchMode
+import dev.ebb.home.HomeLayout
 
 data class HomeScreenState(
     val folders: List<FolderInfo> = emptyList(),
@@ -41,6 +42,7 @@ data class HomeScreenState(
     val homeDateTextSize: Int? = null,
     val homeTimeFont: String? = null,
     val homeDateFormat: HomeDateFormat = HomeDateFormat.Default,
+    val homeLayout: HomeLayout = HomeLayout.Classic,
     val homeClockAlignment: Alignment.Horizontal = Alignment.Start,
     val homeTextSize: Int = Constants.DEFAULT_HOME_TEXT_SIZE,
     val drawerTextSize: Int = Constants.DEFAULT_HOME_TEXT_SIZE,

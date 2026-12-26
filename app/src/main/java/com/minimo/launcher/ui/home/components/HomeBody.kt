@@ -144,7 +144,7 @@ fun HomeBody(
             state.showStopwatch
         ) {
             val roomAbove = with(LocalDensity.current) {
-                (LocalWindowInfo.current.containerSize.height * HEADER_ROOM).toDp()
+                (LocalWindowInfo.current.containerSize.height * HEADER_ROOM * state.homeLayout.spacing).toDp()
             }
             Column(
                 modifier = Modifier.padding(
@@ -156,6 +156,7 @@ fun HomeBody(
             ) {
                 if (state.showHomeClock || state.showBatteryLevel) {
                     TimeAndDateView(
+                        layout = state.homeLayout,
                         horizontalAlignment = state.homeClockAlignment,
                         showHomeClock = state.showHomeClock,
                         clockMode = state.homeClockMode,

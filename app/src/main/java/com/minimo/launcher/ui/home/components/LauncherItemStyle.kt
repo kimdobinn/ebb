@@ -50,7 +50,7 @@ fun rememberLauncherItemStyle(
 ): LauncherItemStyle {
     val textSize = (if (home) state.homeTextSize else state.drawerTextSize).sp
     val verticalPadding =
-        (if (home) state.homeAppVerticalPadding else state.drawerAppVerticalPadding).dp
+        (if (home) state.homeAppVerticalPadding * state.homeLayout.spacing else state.drawerAppVerticalPadding.toFloat()).dp
     val showIcon = if (home) state.showAppIconInHome else state.showAppIconInDrawer
     val iconAlignment = if (home) state.homeAppIconAlignment else state.drawerAppIconAlignment
     val arrangement =

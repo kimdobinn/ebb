@@ -7,6 +7,7 @@ import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.FastScrollerAlignment
 import com.minimo.launcher.utils.HomeTimeFormat
 import com.minimo.launcher.utils.IconPackOption
+import dev.ebb.home.HomeLayout
 
 data class CustomisationState(
     val initialLoaded: Boolean = false,
@@ -27,6 +28,7 @@ data class CustomisationState(
     val iconPack: String = "",
     val iconPacks: List<IconPackOption> = emptyList(),
     val loadingIconPacks: Boolean = true,
+    val homeLayout: HomeLayout = HomeLayout.Classic,
     val showHomeClock: Boolean = false,
     val timeFormat: HomeTimeFormat = HomeTimeFormat.TwelveHour,
     val showBatteryLevel: Boolean = false,

@@ -24,6 +24,7 @@ import com.minimo.launcher.utils.IconPackRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import dev.ebb.home.HomeLayout
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -73,6 +74,7 @@ class CustomisationViewModel @Inject constructor(
                         showWallpaper = main.enableWallpaper,
                         showAppIcons = home.showAppIconInHome,
                         iconPack = home.iconPack,
+                        homeLayout = home.homeLayout,
                         showHomeClock = home.showHomeClock,
                         timeFormat = home.timeFormat,
                         showBatteryLevel = home.showBatteryLevel,
@@ -231,6 +233,12 @@ class CustomisationViewModel @Inject constructor(
     fun onToggleAppIcons() = saveBoth(
         Prefs.showAppIconInHome, Prefs.showAppIconInDrawer, !_state.value.showAppIcons
     )
+
+    fun onHomeLayoutChanged(layout: HomeLayout) {
+        save(Prefs.homeLayout, layout)
+        // It is all about the clock.
+        if (layout == HomeLayout.Stacked) save(Prefs.showHomeClock, true)
+    }
 
     fun onToggleBlackTheme() = save(Prefs.blackTheme, !_state.value.blackTheme)
     fun onToggleShowHomeClock() = save(Prefs.showHomeClock, !_state.value.showHomeClock)

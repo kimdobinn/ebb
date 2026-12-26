@@ -50,6 +50,7 @@ import com.minimo.launcher.utils.startShortcut
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.ebb.home.HomeEdit
+import dev.ebb.home.HomeLayout
 import dev.ebb.home.Spotlight
 import dev.ebb.home.spotlightOrder
 import java.util.concurrent.TimeUnit
@@ -237,7 +238,11 @@ class HomeViewModel @Inject constructor(
                             }
 
                         val homeAppsArrangementVertical =
-                            prefs.homeAppsAlignmentVertical.toArrangement()
+                            if (prefs.homeLayout == HomeLayout.Classic) {
+                                prefs.homeAppsAlignmentVertical.toArrangement()
+                            } else {
+                                Arrangement.Bottom
+                            }
                         val drawerAppsArrangementVertical =
                             prefs.drawerAppsAlignmentVertical.toArrangement()
 
@@ -289,6 +294,7 @@ class HomeViewModel @Inject constructor(
                             drawerAppsArrangementHorizontal = drawerAppsArrangementHorizontal,
                             appsArrangementVertical = homeAppsArrangementVertical,
                             drawerAppsArrangementVertical = drawerAppsArrangementVertical,
+                            homeLayout = prefs.homeLayout,
                             homeClockAlignment = homeClockAlignment,
                             showHomeClock = prefs.showHomeClock,
                             homeTimeTextSize = prefs.homeTimeTextSize,
