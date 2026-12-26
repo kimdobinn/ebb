@@ -87,6 +87,7 @@ fun LauncherScreen(
         if (drawerState.isDragging) drawerState.release(0f)
         if (calendarState.isDragging) calendarState.release(0f)
         // The phone is unlocked to use it, so it wakes on Home.
+        if (standbyState.isOpen) calendarState.snapClosed()
         standbyState.snapClosed()
         viewModel.closeHomeLayers()
     }
@@ -119,6 +120,11 @@ fun LauncherScreen(
         pagesBuilt = true
     }
 
+    // Home, the calendar and StandBy lie side by side, in this order. How far page [index] is from
+    // the middle of the screen, in screens.
+    fun pageOffset(index: Int): Float =
+        index - calendarState.progress.coerceIn(0f, 1f) - standbyState.progress.coerceIn(0f, 1f)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -129,8 +135,7 @@ fun LauncherScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    translationX = size.width * (calendarState.progress.coerceIn(0f, 1f) -
-                            standbyState.progress.coerceIn(0f, 1f))
+                    translationX = pageOffset(0) * size.width
                     // Home steps back out of focus behind the search.
                     val blur = spotlightShown.value * SPOTLIGHT_BLUR.toPx()
                     renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Clamp) else null
@@ -176,7 +181,6 @@ fun LauncherScreen(
                         viewModel = viewModel,
                         drawerState = drawerState,
                         calendarState = calendarState,
-                        standbyState = standbyState,
                         active = !showsDrawer && !showsPage,
                         enableWallpaper = enableWallpaper,
                         statusBarVisible = statusBarVisible,
@@ -222,16 +226,15 @@ fun LauncherScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        translationX =
-                            -(1f - calendarState.progress.coerceIn(0f, 1f)) * size.width
+                        translationX = pageOffset(1) * size.width
                     }
-                    .hiddenLayer(!showsCalendar)
+                    .hiddenLayer(!showsCalendar || showsStandBy)
                     .drawBehind { drawRect(background) }
-                    .pageSideSwipes(calendarState, onLeft = true)
+                    .pageSwipes(own = calendarState, next = standbyState)
             ) {
                 CalendarPage(
                     viewModel = calendarViewModel,
-                    active = showsCalendar,
+                    active = showsCalendar && !showsStandBy,
                     onClose = calendarState::close,
                     onSettingsClick = onCalendarSettingsClick
                 )
@@ -240,7 +243,10 @@ fun LauncherScreen(
 
         if (pagesBuilt) {
             val view = LocalView.current
-            val host = remember(standbyState) { StandByHost(standbyState::close) }
+            // When it closes by itself, the phone is not in use: back to Home, past the calendar.
+            val host = remember(standbyState, calendarState) {
+                StandByHost { standbyState.close(); calendarState.close() }
+            }
             BackHandler(enabled = standbyState.isOpen, onBack = standbyState::close)
             DisposableEffect(view, showsStandBy) {
                 view.keepScreenOn = showsStandBy
@@ -250,10 +256,10 @@ fun LauncherScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        translationX = (1f - standbyState.progress.coerceIn(0f, 1f)) * size.width
+                        translationX = pageOffset(2) * size.width
                     }
                     .hiddenLayer(!showsStandBy)
-                    .pageSideSwipes(standbyState, onLeft = false)
+                    .pageSwipes(own = standbyState)
                     .nestedScroll(remember(standbyState) { StandByExitConnection(standbyState) })
             ) {
                 StandByRoot(

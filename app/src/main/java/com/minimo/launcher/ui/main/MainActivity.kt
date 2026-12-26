@@ -253,7 +253,7 @@ private fun ComponentActivity.TurnWithPhone(
                 standbyState.progress >= 1f && standbyState.isOpen ->
                     ActivityInfo.SCREEN_ORIENTATION_SENSOR
                 // Follows the phone's own auto-rotate switch.
-                calendarState.progress >= 1f && calendarState.isOpen ->
+                calendarState.progress >= 1f && calendarState.isOpen && standbyState.progress <= 0f ->
                     ActivityInfo.SCREEN_ORIENTATION_USER
 
                 standbyState.progress <= 0f && calendarState.progress <= 0f -> null

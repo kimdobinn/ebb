@@ -13,7 +13,6 @@ import com.minimo.launcher.utils.HomeTimeFormat
 import com.minimo.launcher.utils.MinimoSettingsPosition
 import com.minimo.launcher.utils.PrivateSpaceState
 import com.minimo.launcher.utils.SearchMode
-import dev.ebb.home.HomeBox
 
 data class HomeScreenState(
     val folders: List<FolderInfo> = emptyList(),
@@ -67,7 +66,6 @@ data class HomeScreenState(
     val searchPreferencesLoaded: Boolean = false,
     val searchBarBorderPercent: Int = Constants.DEFAULT_SEARCH_BAR_BORDER_PERCENT,
     val hideAppDrawerSearch: Boolean = false,
-    val homeBox: HomeBox = HomeBox.Soft,
     val hideSettingsIcon: Boolean = false,
     val showScreenTimeWidget: Boolean = false,
     val showStopwatch: Boolean = false,

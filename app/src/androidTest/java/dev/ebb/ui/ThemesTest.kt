@@ -11,9 +11,6 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.minimo.launcher.ui.theme.ThemeMode
-import dev.ebb.home.BoxRows
-import dev.ebb.home.HomeBox
-import dev.ebb.home.drawHomeBox
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -27,14 +24,13 @@ class ThemesTest {
     }
 
     /** The one in a hundred hardest contrast where the names of apps are. */
-    private fun typical(theme: ThemeMode, text: Color, over: DrawScope.() -> Unit = {}): Float {
+    private fun typical(theme: ThemeMode, text: Color): Float {
         val image = ImageBitmap(width, height)
         CanvasDrawScope().draw(
             Density(1f), LayoutDirection.Ltr, Canvas(image), Size(width.toFloat(), height.toFloat())
         ) {
             drawRect(theme.preset!!.background)
             theme.backdrop!!.paint(this)
-            over()
         }
         val pixels = image.toPixelMap()
         // The left two thirds, below the status bar.
@@ -58,21 +54,14 @@ class ThemesTest {
         assertTrue("Hard to read: $problems", problems.isEmpty())
     }
 
-    /** The names are large text (3:1), whatever box is drawn under them. */
     @Test
-    fun namesReadInEveryBox() {
-        val rows = BoxRows(-20f, height + 20f, emptyList())
-        val problems = pictures.flatMap { theme ->
-            val text = theme.preset!!.foreground
-            val ground = theme.preset!!.background
-            HomeBox.entries.mapNotNull { box ->
-                val typical = typical(theme, box.textColor(text, ground)) {
-                    drawHomeBox(box, rows, 44f, width * 0.75f, text, ground)
-                }
-                "${theme.name}/${box.name} %.1f".format(typical).takeIf { typical < 3f }
-            }
+    fun quietPairsRead() {
+        val quiet = ThemeMode.entries.mapNotNull { it.preset }.filter { it.quiet }
+        assertTrue(quiet.size == 15)
+        val problems = quiet.filter {
+            contrast(it.foreground, it.background) < 5.5f || contrast(it.accent, it.background) < 4.5f
         }
-        assertTrue("Hard to read: $problems", problems.isEmpty())
+        assertTrue("Hard to read: ${problems.map { it.name }}", problems.isEmpty())
     }
 
     @Test

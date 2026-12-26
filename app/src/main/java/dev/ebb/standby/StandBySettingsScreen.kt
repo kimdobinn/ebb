@@ -38,7 +38,7 @@ fun StandBySettingsScreen(store: StandByStore, onBackClick: () -> Unit) {
     SettingsPage("StandBy", onBackClick) {
         val settings = saved ?: return@SettingsPage
         SettingsNote(
-            "Swipe left on Home. Turn the phone on its side for more: swipe up or down for " +
+            "Swipe left on the calendar. Turn the phone on its side for more: swipe up or down for " +
                     "another clock, sideways for the next page.",
             Modifier.padding(horizontal = SettingsSpacing)
         )

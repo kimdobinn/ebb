@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -69,7 +70,6 @@ fun HomeScreen(
     viewModel: HomeViewModel,
     drawerState: LauncherDrawerState,
     calendarState: LauncherDrawerState,
-    standbyState: LauncherDrawerState,
     // False while the App Drawer, calendar or StandBy is in front; shared dialogs and system bar colours then belong to it.
     active: Boolean,
     enableWallpaper: Boolean,
@@ -163,11 +163,7 @@ fun HomeScreen(
                     onTap = { edit.finish() }
                 )
             }
-            .homeSideSwipes(
-                calendarState,
-                standbyState,
-                enabled = { !edit.isActive }
-            )
+            .pageSwipes(next = calendarState, enabled = { !edit.isActive })
             .windowInsetsPadding(safeDrawingTop)
             // The list and clock bring the margin at the sides, so a row can slide through it.
             .padding(vertical = LocalScreenMargin.current)
@@ -204,6 +200,10 @@ fun HomeScreen(
     }
 
     if (!active) return
+
+    // Apps are pulled from the left edge, where the system would see its own Back swipe. Home has
+    // nothing to go back to.
+    Box(Modifier.fillMaxSize().systemGestureExclusion())
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(

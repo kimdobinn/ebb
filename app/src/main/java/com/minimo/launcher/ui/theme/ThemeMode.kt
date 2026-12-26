@@ -205,6 +205,158 @@ enum class ThemeMode(
         )
     ),
 
+    // Quiet pairs of a paper and an ink: ebb's own.
+    Paper(
+        ThemePreset(
+            name = "Paper",
+            background = Color(0xFFF6F3EE),
+            foreground = Color(0xFF1D1B19),
+            accent = Color(0xFF9A4524),
+            dark = false,
+            quiet = true
+        )
+    ),
+    Linen(
+        ThemePreset(
+            name = "Linen",
+            background = Color(0xFFEAE2D3),
+            foreground = Color(0xFF2E2620),
+            accent = Color(0xFF8C4A2F),
+            dark = false,
+            quiet = true
+        )
+    ),
+    Porcelain(
+        ThemePreset(
+            name = "Porcelain",
+            background = Color(0xFFEEF1F3),
+            foreground = Color(0xFF1B2126),
+            accent = Color(0xFF2F5D7C),
+            dark = false,
+            quiet = true
+        )
+    ),
+    Butter(
+        ThemePreset(
+            name = "Butter",
+            background = Color(0xFFF6E9B8),
+            foreground = Color(0xFF2D2710),
+            accent = Color(0xFF7F5200),
+            dark = false,
+            quiet = true
+        )
+    ),
+    Peach(
+        ThemePreset(
+            name = "Peach",
+            background = Color(0xFFF8D9C4),
+            foreground = Color(0xFF3B1E14),
+            accent = Color(0xFFA13D1B),
+            dark = false,
+            quiet = true
+        )
+    ),
+    Blush(
+        ThemePreset(
+            name = "Blush",
+            background = Color(0xFFF3DEDF),
+            foreground = Color(0xFF3A1A22),
+            accent = Color(0xFF9C2F4F),
+            dark = false,
+            quiet = true
+        )
+    ),
+    Lilac(
+        ThemePreset(
+            name = "Lilac",
+            background = Color(0xFFE3DDF0),
+            foreground = Color(0xFF251C3A),
+            accent = Color(0xFF5B3FA0),
+            dark = false,
+            quiet = true
+        )
+    ),
+    PowderBlue(
+        ThemePreset(
+            name = "Powder Blue",
+            background = Color(0xFFD3E1EC),
+            foreground = Color(0xFF14263A),
+            accent = Color(0xFF1F5A96),
+            dark = false,
+            quiet = true
+        )
+    ),
+    Pistachio(
+        ThemePreset(
+            name = "Pistachio",
+            background = Color(0xFFDFE6D2),
+            foreground = Color(0xFF232B1C),
+            accent = Color(0xFF4B6B2F),
+            dark = false,
+            quiet = true
+        )
+    ),
+    Terracotta(
+        ThemePreset(
+            name = "Terracotta",
+            background = Color(0xFF963F24),
+            foreground = Color(0xFFFFF0E4),
+            accent = Color(0xFFFFD9A8),
+            dark = true,
+            quiet = true
+        )
+    ),
+    Ink(
+        ThemePreset(
+            name = "Ink",
+            background = Color(0xFF121315),
+            foreground = Color(0xFFECEAE6),
+            accent = Color(0xFFE0A57E),
+            dark = true,
+            quiet = true
+        )
+    ),
+    Espresso(
+        ThemePreset(
+            name = "Espresso",
+            background = Color(0xFF211915),
+            foreground = Color(0xFFEBDCCB),
+            accent = Color(0xFFD9A066),
+            dark = true,
+            quiet = true
+        )
+    ),
+    Pine(
+        ThemePreset(
+            name = "Pine",
+            background = Color(0xFF14231D),
+            foreground = Color(0xFFDDE7DA),
+            accent = Color(0xFFA9C77F),
+            dark = true,
+            quiet = true
+        )
+    ),
+    Harbor(
+        ThemePreset(
+            name = "Harbor",
+            background = Color(0xFF131E2E),
+            foreground = Color(0xFFDCE6F0),
+            accent = Color(0xFF8DB8E0),
+            dark = true,
+            quiet = true
+        )
+    ),
+    Plum(
+        ThemePreset(
+            name = "Plum",
+            background = Color(0xFF251626),
+            foreground = Color(0xFFEFDDE8),
+            accent = Color(0xFFE39AC0),
+            dark = true,
+            quiet = true
+        )
+    ),
+
     // Plain colours.
     ClassicPaper(
         ThemePreset(

@@ -1,6 +1,5 @@
 package com.minimo.launcher.data
 
-import dev.ebb.home.HomeBox
 import com.minimo.launcher.ui.theme.CustomColors
 import com.minimo.launcher.ui.theme.ThemeMode
 import com.minimo.launcher.utils.AppIconAlignment
@@ -78,7 +77,6 @@ data class HomePreferences(
     val searchBarBorderPercent: Int,
     val searchBarBackground: Boolean,
     val hideAppDrawerSearch: Boolean,
-    val homeBox: HomeBox,
     val hideSettingsIcon: Boolean,
     val minimoSettingsPosition: MinimoSettingsPosition,
     val enableWallpaper: Boolean,

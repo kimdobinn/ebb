@@ -35,7 +35,7 @@ private val NUDGE = 12.dp
 private const val FOLLOW = 0.65f
 
 /**
- * Opens by sliding to the left: it follows the finger, ticks once it is far enough, and opens when
+ * Opens by pulling to the right: it follows the finger, ticks once it is far enough, and opens when
  * let go. Sliding back first cancels. A tap only nudges it, to show which way it goes; for TalkBack
  * a double tap opens it as usual.
  */
@@ -66,7 +66,7 @@ fun Modifier.slideToOpen(onLongPress: (() -> Unit)? = null, onOpen: () -> Unit):
                 },
                 onTap = {
                     scope.launch {
-                        offset.animateTo(-NUDGE.toPx(), spring(stiffness = Spring.StiffnessMedium))
+                        offset.animateTo(NUDGE.toPx(), spring(stiffness = Spring.StiffnessMedium))
                         settle()
                     }
                 }
@@ -76,9 +76,9 @@ fun Modifier.slideToOpen(onLongPress: (() -> Unit)? = null, onOpen: () -> Unit):
             val openPx = OPEN_DISTANCE.toPx()
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
-                // To the right belongs to the page behind, which brings in the calendar.
+                // To the left belongs to the page behind, which brings in the calendar.
                 val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
-                    if (over < 0f) change.consume()
+                    if (over > 0f) change.consume()
                 } ?: return@awaitEachGesture
                 // It moves with the finger, so the speed is measured from the distances, not from
                 // positions on it.
@@ -90,7 +90,7 @@ fun Modifier.slideToOpen(onLongPress: (() -> Unit)? = null, onOpen: () -> Unit):
                 val finished = horizontalDrag(start.id) { change ->
                     val moved = change.positionChange().x
                     travelled += moved
-                    dragged = (dragged - moved).coerceAtLeast(0f)
+                    dragged = (dragged + moved).coerceAtLeast(0f)
                     tracker.addPosition(change.uptimeMillis, Offset(travelled, 0f))
                     change.consume()
                     if (dragged >= openPx != armed) {
@@ -99,12 +99,11 @@ fun Modifier.slideToOpen(onLongPress: (() -> Unit)? = null, onOpen: () -> Unit):
                             haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                         }
                     }
-                    // It follows at a distance, more so past the point where it opens, so a name at
-                    // the left edge stays readable.
+                    // It follows at a distance, more so past the point where it opens.
                     val shown = FOLLOW * if (dragged <= openPx) dragged else openPx + (dragged - openPx) * 0.4f
-                    scope.launch { offset.snapTo(-shown) }
+                    scope.launch { offset.snapTo(shown) }
                 }
-                val velocity = -tracker.calculateVelocity().x
+                val velocity = tracker.calculateVelocity().x
                 val flung = velocity > FLING_SPEED.toPx() && dragged > FLING_DISTANCE.toPx()
                 if (finished && (flung || dragged >= openPx && velocity > -FLING_SPEED.toPx())) {
                     open()

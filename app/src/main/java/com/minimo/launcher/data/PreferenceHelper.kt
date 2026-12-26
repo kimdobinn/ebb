@@ -23,7 +23,6 @@ import com.minimo.launcher.utils.HomeTimeFormat
 import com.minimo.launcher.utils.MinimoSettingsPosition
 import com.minimo.launcher.utils.ScreenOrientation
 import com.minimo.launcher.utils.SearchMode
-import dev.ebb.home.HomeBox
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.enums.enumEntries
@@ -182,7 +181,6 @@ class PreferenceHelper @Inject constructor(
         batteryAppPreference = this[Prefs.batteryApp],
         calendarAppPreference = this[Prefs.calendarApp],
         screenTimeAppPreference = this[Prefs.screenTimeApp],
-        homeBox = this[Prefs.homeBox],
         enableFastScroller = this[Prefs.enableFastScroller],
         fastScrollerAlignment = this[Prefs.fastScrollerAlignment],
         compactAppTouchArea = this[Prefs.compactAppTouchArea],
@@ -287,8 +285,8 @@ object Prefs {
         intPref("KEY_HOME_APP_VERTICAL_PADDING", Constants.DEFAULT_HOME_VERTICAL_PADDING)
     val drawerAppVerticalPadding =
         intPref("KEY_DRAWER_APP_VERTICAL_PADDING", Constants.DEFAULT_HOME_VERTICAL_PADDING)
-    val showAppIconInHome = boolPref("KEY_SHOW_APP_ICON_IN_HOME", false)
-    val showAppIconInDrawer = boolPref("KEY_SHOW_APP_ICON_IN_DRAWER", false)
+    val showAppIconInHome = boolPref("KEY_SHOW_APP_ICON_IN_HOME", true)
+    val showAppIconInDrawer = boolPref("KEY_SHOW_APP_ICON_IN_DRAWER", true)
     val homeAppIconAlignment = enumPref("KEY_HOME_APP_ICON_ALIGNMENT", AppIconAlignment.Left)
     val drawerAppIconAlignment = enumPref("KEY_DRAWER_APP_ICON_ALIGNMENT", AppIconAlignment.Left)
     val homeAppIconSizePercent =
@@ -300,7 +298,6 @@ object Prefs {
     val notificationDot = boolPref("KEY_NOTIFICATION_DOT", false)
     val minimoSettingsPosition =
         enumPref("KEY_MINIMO_SETTINGS_POSITION", MinimoSettingsPosition.Auto)
-    val homeBox = enumPref("KEY_HOME_BOX", HomeBox.Soft)
     val hideSettingsIcon = boolPref("KEY_HIDE_SETTINGS_ICON", false)
 
     // Clock and widgets

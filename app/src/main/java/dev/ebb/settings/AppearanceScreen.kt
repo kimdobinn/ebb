@@ -1,10 +1,5 @@
 package dev.ebb.settings
 
-import androidx.compose.foundation.layout.height
-import dev.ebb.home.BoxRows
-import dev.ebb.home.HomeBox
-import dev.ebb.home.drawHomeBox
-import dev.ebb.ui.LocalBackdrop
 import android.content.ActivityNotFoundException
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -98,8 +93,7 @@ fun AppearanceScreen(
     viewModel: CustomisationViewModel,
     onBackClick: () -> Unit,
     onThemeClick: () -> Unit,
-    onFontClick: () -> Unit,
-    onBoxClick: () -> Unit
+    onFontClick: () -> Unit
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -121,11 +115,6 @@ fun AppearanceScreen(
             value = fontLabel(state.fontPreference, state.customFonts),
             valueFont = rememberFontFamily(state.fontPreference),
             modifier = Modifier.clickable(onClick = onFontClick)
-        )
-        SettingsRow(
-            "App Box", value = state.homeBox.label,
-            subtitle = "What Home's apps slide open in",
-            modifier = Modifier.clickable(onClick = onBoxClick)
         )
         SettingsSlider(
             stringResource(R.string.text_size), state.textSize.toInt(),
@@ -188,7 +177,9 @@ private fun fontLabel(font: String, customFonts: List<CustomFont>): String =
 
 private val BasicThemes = listOf(ThemeMode.System, ThemeMode.Light, ThemeMode.Dark, ThemeMode.Custom)
 private val SceneThemes = ThemeMode.entries.filter { it.backdrop != null }
-private val ColorThemes = ThemeMode.entries - BasicThemes.toSet() - SceneThemes.toSet()
+private val QuietThemes = ThemeMode.entries.filter { it.preset?.quiet == true }
+private val ColorThemes =
+    ThemeMode.entries - BasicThemes.toSet() - SceneThemes.toSet() - QuietThemes.toSet()
 
 /** Every theme as a small picture of Home. */
 @Composable
@@ -248,6 +239,7 @@ fun ThemeScreen(viewModel: CustomisationViewModel, onBackClick: () -> Unit) {
                     )
                 }
             }
+            section("Paper & Ink", QuietThemes)
             section("Scenes", SceneThemes)
             section("Colors", ColorThemes)
         }
@@ -304,88 +296,6 @@ private fun ThemeCard(
             fontWeight = if (selected) FontWeight.Bold else null,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 2.dp, top = 6.dp, bottom = 4.dp)
-        )
-    }
-}
-
-/** Every box, each around a few names in the theme as it is. */
-@Composable
-fun BoxScreen(viewModel: CustomisationViewModel, onBackClick: () -> Unit) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    SettingsFrame("App Box", onBackClick) {
-        if (!state.initialLoaded) return@SettingsFrame
-        val grid = rememberLazyGridState()
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(116.dp),
-            state = grid,
-            modifier = Modifier
-                .weight(1f)
-                .fadingEdges({ grid.canScrollBackward }, { grid.canScrollForward }),
-            contentPadding = listPadding(horizontal = SettingsSpacing),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(HomeBox.entries, key = { it.name }) { box ->
-                BoxCard(box, box == state.homeBox) { viewModel.onHomeBoxChanged(box) }
-            }
-        }
-    }
-}
-
-private val PreviewApps = listOf("Phone", "Notes", "Music", "Maps")
-private val PREVIEW_ROW = 25.dp
-
-@Composable
-private fun BoxCard(box: HomeBox, selected: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val backdrop = LocalBackdrop.current
-    val shape = RoundedCornerShape(18.dp)
-    Column(Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick)) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(0.72f)
-                .border(
-                    if (selected) 3.dp else 1.dp,
-                    if (selected) colors.primary else colors.onSurface.copy(alpha = 0.2f), shape
-                )
-                .padding(if (selected) 5.dp else 0.dp)
-                .clip(shape)
-                .background(colors.surface)
-                .drawBehind { backdrop?.paint?.invoke(this) }
-                .drawBehind {
-                    val row = PREVIEW_ROW.toPx()
-                    val top = (size.height - row * PreviewApps.size) / 2
-                    val ends = List(PreviewApps.size) { top + row * (it + 1) }
-                    drawHomeBox(
-                        box, BoxRows(top, ends.last(), ends), left = 9.dp.toPx(),
-                        right = size.width * 0.76f, colors.onSurface, colors.surface, scale = 0.5f
-                    )
-                },
-            contentAlignment = Alignment.CenterStart
-        ) {
-            Column {
-                PreviewApps.forEach { app ->
-                    Box(Modifier.height(PREVIEW_ROW).padding(start = 9.dp), Alignment.CenterStart) {
-                        Text(
-                            app, fontSize = 11.sp, lineHeight = 14.sp,
-                            color = box.textColor(colors.onSurface, colors.surface),
-                            modifier = Modifier
-                                .then(
-                                    if (box != HomeBox.Pills) Modifier else Modifier
-                                        .background(colors.onSurface.copy(alpha = 0.11f), CircleShape)
-                                )
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-            }
-        }
-        Text(
-            box.label,
-            fontSize = settingsSmallTextSize(),
-            fontWeight = if (selected) FontWeight.Bold else null,
             modifier = Modifier.padding(start = 2.dp, top = 6.dp, bottom = 4.dp)
         )
     }

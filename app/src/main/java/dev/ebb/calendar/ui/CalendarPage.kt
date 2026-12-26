@@ -63,7 +63,7 @@ private sealed interface CalendarSheet {
     data class History(override val date: LocalDate) : CalendarSheet
 }
 
-/** Glance's calendar, full screen: the page to the left of Home. */
+/** Glance's calendar, full screen: the page to the right of Home. */
 @Composable
 fun CalendarPage(
     viewModel: CalendarViewModel,

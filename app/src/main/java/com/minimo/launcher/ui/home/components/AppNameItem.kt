@@ -36,9 +36,11 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.minimo.launcher.ui.components.ShadowedIcon
 import com.minimo.launcher.ui.theme.Dimens
+import com.minimo.launcher.ui.theme.LocalScreenMargin
 import com.minimo.launcher.utils.AppIconAlignment
 import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.LoadedAppIcon
+import dev.ebb.ui.layoutWider
 import dev.ebb.ui.slideToOpen
 
 @Composable
@@ -55,7 +57,6 @@ fun AppNameItem(
     textSize: TextUnit,
     showNotificationDot: Boolean,
     compactTouchArea: Boolean = false,
-    pillColor: Color? = null,
     showAppIcon: Boolean = false,
     appIcon: LoadedAppIcon? = null,
     appIconSizeScale: Float = Constants.DEFAULT_APP_ICON_SIZE_PERCENT / 100f,
@@ -100,23 +101,22 @@ fun AppNameItem(
         hasBadge,
         showNotificationDot,
         showAppIcon,
-        verticalPadding,
-        pillColor
+        verticalPadding
     ) {
-        val spacing = rowSpacing(pillColor)
-        val vertical = rowVerticalPadding(verticalPadding, pillColor)
         if (!showAppIcon && (hasBadge || showNotificationDot)) {
             PaddingValues(
-                start = if (hasBadge) 0.dp else spacing,
-                end = if (showNotificationDot) 0.dp else spacing,
-                top = vertical,
-                bottom = vertical
+                start = if (hasBadge) 0.dp else Dimens.APP_HORIZONTAL_SPACING,
+                end = if (showNotificationDot) 0.dp else Dimens.APP_HORIZONTAL_SPACING,
+                top = verticalPadding,
+                bottom = verticalPadding
             )
         } else {
-            PaddingValues(horizontal = spacing, vertical = vertical)
+            PaddingValues(horizontal = Dimens.APP_HORIZONTAL_SPACING, vertical = verticalPadding)
         }
     }
 
+    // A pull may begin at the very edge of the screen, outside the list's margin.
+    val margin = if (compactTouchArea) null else LocalScreenMargin.current
     val contentAlignment = when (appsArrangement) {
         Arrangement.Center -> Alignment.Center
         Arrangement.End -> Alignment.CenterEnd
@@ -129,16 +129,17 @@ fun AppNameItem(
     ) {
         Row(
             modifier = (if (compactTouchArea) Modifier else Modifier.fillMaxWidth())
-                .outsidePill(pillColor)
                 .then(
                     if (inert) {
                         Modifier
                     } else if (slideToOpen && onHold != null) {
                         Modifier
                             .semantics { this.onLongClick("Edit") { onHold(); true } }
-                            .slideToOpen(onOpen = onClick)
+                            .fromEdgeToEdge(margin) { slideToOpen(onOpen = onClick) }
                     } else if (slideToOpen) {
-                        Modifier.slideToOpen(onLongPress = openMenu, onOpen = onClick)
+                        Modifier.fromEdgeToEdge(margin) {
+                            slideToOpen(onLongPress = openMenu, onOpen = onClick)
+                        }
                     } else {
                         Modifier.combinedClickable(
                             enabled = clickEnabled,
@@ -147,7 +148,6 @@ fun AppNameItem(
                         )
                     }
                 )
-                .pill(pillColor)
                 .padding(paddingValues),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (compactTouchArea) Arrangement.Start else appsArrangement
@@ -273,3 +273,9 @@ fun AppNameItem(
         )
     }
 }
+
+/** Applies [touch] over the list's [margin] too, and leaves what is inside where it was. */
+@Composable
+private fun Modifier.fromEdgeToEdge(margin: Dp?, touch: @Composable Modifier.() -> Modifier): Modifier =
+    if (margin == null) touch()
+    else layoutWider(margin).fillMaxWidth().touch().padding(horizontal = margin)

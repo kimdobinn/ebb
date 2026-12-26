@@ -29,7 +29,6 @@ import dev.ebb.calendar.CalendarViewModel
 import dev.ebb.calendar.ui.CalendarSettingsScreen
 import dev.ebb.settings.AppListSettings
 import dev.ebb.settings.AppearanceScreen
-import dev.ebb.settings.BoxScreen
 import dev.ebb.standby.StandBySettingsScreen
 import dev.ebb.standby.StandByViewModel
 import dev.ebb.settings.FontScreen
@@ -48,7 +47,6 @@ object Routes {
     const val SETTINGS_HOME_SCREEN = "SETTINGS_HOME_SCREEN"
     const val SETTINGS_APP_LIST = "SETTINGS_APP_LIST"
     const val SETTINGS_CALENDAR = "SETTINGS_CALENDAR"
-    const val SETTINGS_BOX = "SETTINGS_BOX"
     const val SETTINGS_STANDBY = "SETTINGS_STANDBY"
     const val HIDDEN_APPS = "HIDDEN_APPS"
     const val FAVOURITE_APPS = "FAVOURITE_APPS"
@@ -191,12 +189,8 @@ fun AppNavGraph(
                 viewModel = hiltViewModel(it),
                 onBackClick = onBackPressed,
                 onThemeClick = { navController.navigate(Routes.SETTINGS_THEME) },
-                onFontClick = { navController.navigate(Routes.SETTINGS_FONT) },
-                onBoxClick = { navController.navigate(Routes.SETTINGS_BOX) }
+                onFontClick = { navController.navigate(Routes.SETTINGS_FONT) }
             )
-        }
-        screen(route = Routes.SETTINGS_BOX) {
-            BoxScreen(viewModel = hiltViewModel(it), onBackClick = onBackPressed)
         }
         screen(route = Routes.SETTINGS_STANDBY) {
             StandBySettingsScreen(standbyViewModel.store, onBackClick = onBackPressed)

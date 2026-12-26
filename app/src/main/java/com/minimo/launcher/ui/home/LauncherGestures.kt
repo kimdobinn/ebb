@@ -117,70 +117,42 @@ fun rememberDrawerSwipeConnection(
 }
 
 /**
- * Home's sideways swipes: to the right pulls the calendar in with the finger, to the left StandBy.
- * A page's state counts opening as a negative distance, so the calendar's is turned around.
+ * A swipe between the pages in a row, Home, the calendar and StandBy: to the left pulls [next] in
+ * with the finger, to the right pushes this page, [own], back off the one before it. Home has
+ * nothing before it, so there a swipe to the right is left to the apps.
  */
-fun Modifier.homeSideSwipes(
-    calendarState: LauncherDrawerState,
-    standbyState: LauncherDrawerState,
+fun Modifier.pageSwipes(
+    own: LauncherDrawerState? = null,
+    next: LauncherDrawerState? = null,
     // Asked on every move. Taking the modifier away instead would cut off the touch under it.
-    enabled: () -> Boolean
+    enabled: () -> Boolean = { true }
 ): Modifier =
-    pointerInput(calendarState, standbyState) {
-        // Home moves with the finger, so the speed is measured from the distances, not from
-        // positions on Home.
+    pointerInput(own, next) {
+        // The page moves with the finger, so the speed is measured from the distances, not from
+        // positions on it.
         val tracker = VelocityTracker()
         var dragged = 0f
+        fun release(velocity: Float) =
+            listOfNotNull(own, next).filter { it.isDragging }.forEach { it.release(velocity) }
         detectHorizontalDragGestures(
             onDragStart = {
                 dragged = 0f
                 tracker.resetTracking()
             },
-            onDragEnd = {
-                val velocity = tracker.calculateVelocity().x
-                if (calendarState.isDragging) calendarState.release(-velocity)
-                if (standbyState.isDragging) standbyState.release(velocity)
-            },
-            onDragCancel = {
-                calendarState.release(0f)
-                standbyState.release(0f)
-            },
+            onDragEnd = { release(tracker.calculateVelocity().x) },
+            onDragCancel = { release(0f) },
             onHorizontalDrag = drag@{ change, amount ->
                 if (!enabled()) return@drag
                 dragged += amount
                 tracker.addPosition(change.uptimeMillis, Offset(dragged, 0f))
-                if (calendarState.isDragging || (amount > 0f && !standbyState.isDragging)) {
-                    calendarState.dragBy(-amount)
-                } else {
-                    standbyState.dragBy(amount)
-                }
+                val moving = listOfNotNull(own, next).firstOrNull { it.isDragging }
+                    ?: if (amount < 0f) next else own
+                moving?.dragBy(amount)
             }
         )
     }
 
-/** A page's own swipe, which pushes it back to its side of Home. */
-fun Modifier.pageSideSwipes(state: LauncherDrawerState, onLeft: Boolean): Modifier =
-    pointerInput(state, onLeft) {
-        // Measured as on Home: the page moves with the finger too.
-        val tracker = VelocityTracker()
-        val sign = if (onLeft) -1f else 1f
-        var dragged = 0f
-        detectHorizontalDragGestures(
-            onDragStart = {
-                dragged = 0f
-                tracker.resetTracking()
-            },
-            onDragEnd = { state.release(sign * tracker.calculateVelocity().x) },
-            onDragCancel = { state.release(0f) },
-            onHorizontalDrag = { change, amount ->
-                dragged += amount
-                tracker.addPosition(change.uptimeMillis, Offset(dragged, 0f))
-                state.dragBy(sign * amount)
-            }
-        )
-    }
-
-/** StandBy on its side has pages of its own; swiping back past the first returns to Home. */
+/** StandBy on its side has pages of its own; swiping back past the first returns to the calendar. */
 class StandByExitConnection(private val state: LauncherDrawerState) : NestedScrollConnection {
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
         if (source == NestedScrollSource.UserInput && state.isDragging) drag(available) else Offset.Zero

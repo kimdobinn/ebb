@@ -14,7 +14,9 @@ internal data class ThemePreset(
     val foreground: Color,
     val accent: Color,
     val dark: Boolean,
-    val backdrop: Backdrop? = null
+    val backdrop: Backdrop? = null,
+    /** One of ebb's own plain pairs, listed apart from Minimo's. */
+    val quiet: Boolean = false
 ) {
     val colorScheme: ColorScheme = presetColorScheme(background, foreground, accent, dark)
 }

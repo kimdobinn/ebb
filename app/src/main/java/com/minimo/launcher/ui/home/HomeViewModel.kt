@@ -318,7 +318,6 @@ class HomeViewModel @Inject constructor(
                             searchBarBackground = prefs.searchBarBackground,
                             searchBarBorderPercent = prefs.searchBarBorderPercent,
                             hideAppDrawerSearch = prefs.hideAppDrawerSearch,
-                            homeBox = prefs.homeBox,
                             hideSettingsIcon = prefs.hideSettingsIcon,
                             minimoSettingsPosition = prefs.minimoSettingsPosition,
                             enableWallpaper = prefs.enableWallpaper,

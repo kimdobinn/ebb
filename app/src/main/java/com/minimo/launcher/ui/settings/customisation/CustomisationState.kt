@@ -1,6 +1,5 @@
 package com.minimo.launcher.ui.settings.customisation
 
-import dev.ebb.home.HomeBox
 import com.minimo.launcher.data.CustomFont
 import com.minimo.launcher.ui.theme.CustomColors
 import com.minimo.launcher.ui.theme.ThemeMode
@@ -19,7 +18,6 @@ data class CustomisationState(
     val fontError: Int? = null,
     // One value for Home and the drawer, as are the wallpaper and the icons.
     val textSize: Float = Constants.DEFAULT_HOME_TEXT_SIZE.toFloat(),
-    val homeBox: HomeBox = HomeBox.Soft,
     val clockSize: Int = Constants.DEFAULT_HOME_TIME_TEXT_SIZE,
     /** Null until the custom theme is first chosen. */
     val customColors: CustomColors? = null,

@@ -21,7 +21,6 @@ import com.minimo.launcher.utils.Constants
 import com.minimo.launcher.utils.FastScrollerAlignment
 import com.minimo.launcher.utils.HomeTimeFormat
 import com.minimo.launcher.utils.IconPackRepository
-import dev.ebb.home.HomeBox
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -68,7 +67,6 @@ class CustomisationViewModel @Inject constructor(
                         blackTheme = main.blackTheme,
                         fontPreference = main.fontPreference,
                         textSize = home.homeTextSize.toFloat(),
-                        homeBox = home.homeBox,
                         clockSize = home.homeTimeTextSize ?: Constants.DEFAULT_HOME_TIME_TEXT_SIZE,
                         customColors = main.customColors,
                         screenMargin = main.screenMargin,
@@ -234,7 +232,6 @@ class CustomisationViewModel @Inject constructor(
         Prefs.showAppIconInHome, Prefs.showAppIconInDrawer, !_state.value.showAppIcons
     )
 
-    fun onHomeBoxChanged(box: HomeBox) = save(Prefs.homeBox, box)
     fun onToggleBlackTheme() = save(Prefs.blackTheme, !_state.value.blackTheme)
     fun onToggleShowHomeClock() = save(Prefs.showHomeClock, !_state.value.showHomeClock)
     fun onHomeTimeFormatChanged(format: HomeTimeFormat) = save(Prefs.timeFormat, format)
