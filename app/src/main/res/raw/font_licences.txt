@@ -1,6 +1,6 @@
 Fonts
 
-These fonts are included under the SIL Open Font License 1.1, printed below. The Korean fonts are cut down to Latin and the 2,350 most common syllables.
+These fonts are included under the SIL Open Font License 1.1, printed below. The Korean fonts, except IBM Plex Sans KR, are cut down to Latin and the 2,350 most common syllables. Manrope to Doto are cut down to Latin and the weights used.
 
 Inter 18pt: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 Lexend: Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend)
@@ -8,7 +8,8 @@ Nunito: Copyright 2014 The Nunito Project Authors (https://github.com/googlefont
 Poppins: Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
 DynaPuff: Copyright 2021 The DynaPuff Project Authors (https://github.com/googlefonts/dynapuff)
 Outfit: Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
-Space Grotesk: Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk) 
+Space Grotesk: Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+ 
 Quicksand: Copyright 2011 The Quicksand Project Authors (https://github.com/andrew-paglinawan/QuicksandFamily), with Reserved Font Name “Quicksand”.
 Fraunces: Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
 Playfair Display: Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display"
@@ -17,12 +18,27 @@ Syne: Copyright 2017 The Syne Project Authors (https://gitlab.com/bonjour-monde/
 Bebas Neue: Copyright © 2010 by Dharma Type.
 Righteous: Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names "Righteous"
 JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
-Pixelify Sans: Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans) 
+Pixelify Sans: Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans)
+ 
 Caveat: Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 Gowun Dodum: Copyright 2021 The Gowun Dodum Project Authors (https://github.com/yangheeryu/Gowun-Dodum)
 Gowun Batang: Copyright 2021 The Gowun Batang Project Authors (https://github.com/yangheeryu/Gowun-Batang)
 Gaegu: Copyright 2018 The Gaegu Project Authors
 Do Hyeon: Copyright 2018 The Do Hyeon Project Authors
+Manrope: Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
+Bricolage Grotesque: Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
+Familjen Grotesk: Copyright 2021 The Familjen Grotesk Project Authors (https://github.com/Familjen-Sthlm/Familjen-Grotesk)
+Newsreader: Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
+Cormorant Garamond: Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+Gloock: Copyright 2022 The Gloock Project Authors (https://github.com/duartp/gloock)
+Barlow Condensed: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+Big Shoulders Display: Copyright 2019 The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders)
+Unbounded: Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)
+DM Mono: Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)
+Doto: Copyright 2024 The Doto Project Authors (https://github.com/oliverlalan/Doto)
+IBM Plex Sans KR: Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+Hahmlet: Copyright 2020 The Hahmlet Project Authors (https://github.com/hyper-type/hahmlet)
+Song Myung: Copyright 2018 The SongMyung Project Authors
 
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 -----------------------------------------------------------

@@ -20,7 +20,7 @@ ebb is a fork of [Minimo](https://github.com/VaibhavLakhera/minimo-launcher) 1.3
 - A swipe to the left opens a full-screen calendar that works like Glance and syncs with it (**Sync with Glance**): a week planner, a day list or Glance's own grid, which it always is on its side. Its code is in `dev.ebb.calendar`.
 - Another swipe to the left opens [StandBy](https://github.com/kimdobinn/standby): upright a large clock over today in Glance, on its side the clocks, widgets and photos. It can also open by itself on a locked phone resting on its side, or as a screen saver. Its code is in `dev.ebb.standby`.
 - A large clock and a stopwatch at the top of Home, and a margin around every screen.
-- 19 themes with a picture behind them (`Backdrop`), 15 quiet pairs of a paper and an ink, and 21 fonts, four of them Korean. Settings follow the theme, font and text size.
+- 19 themes with a picture behind them (`Backdrop`), 15 quiet pairs of a paper and an ink, and 35 fonts, seven of them Korean. Settings follow the theme, font and text size.
 - Far fewer settings. The rest stay at Minimo's defaults, listed in `Prefs` in `PreferenceHelper.kt`. Text size, wallpaper and app icons are each one setting for both the home screen and the drawer.
 - Its own name, icon and app ID (`dev.ebb.android`), so it installs next to Minimo.
 
