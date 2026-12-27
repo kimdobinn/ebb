@@ -50,7 +50,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 
 /**
- * StandBy with the saved settings: a page beside Home, over the lock screen, or a screen saver.
+ * StandBy with the saved settings: a page beside Home, or a screen saver.
  * A double tap turns it, and holding it opens its settings.
  */
 @Composable

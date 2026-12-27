@@ -5,7 +5,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.ebb.calendar.CalendarStore
 import javax.inject.Inject
 
-/** What the screen asks of whatever is showing it (the launcher, the activity or the screen saver). */
+/** What the screen asks of whatever is showing it (the launcher or the screen saver). */
 fun interface StandByHost {
     /** Stop showing StandBy. */
     fun close()

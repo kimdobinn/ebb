@@ -1,6 +1,5 @@
 package dev.ebb.standby
 
-import android.content.pm.ActivityInfo
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -71,12 +70,5 @@ class StandByThemesTest {
         assertEquals("Playfair Display", after.font)
         assertEquals(ClockStyle.ANALOG, after.clockStyle)
         assertEquals(listOf(70, true, true), listOf(after.clockSize, after.showBattery, after.landscape))
-    }
-
-    @Test
-    fun restingOnEitherSideOpensThatWayUp() {
-        fun way(x: Float) = Posture.landscape(List(20) { floatArrayOf(x, 0f, 1f) })
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, way(9.6f))
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE, way(-9.6f))
     }
 }

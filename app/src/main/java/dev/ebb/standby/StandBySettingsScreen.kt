@@ -1,15 +1,9 @@
 package dev.ebb.standby
 
-import android.Manifest
-import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.os.PowerManager
 import android.provider.Settings
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -36,10 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,7 +49,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minimo.launcher.R
 import com.minimo.launcher.ui.theme.rememberFontFamily
@@ -83,7 +73,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * How StandBy looks and what it shows, with a live picture of it that stays in view.
- * [inApp] is off over the lock screen and in the screen saver: what needs Android's own screens
+ * [inApp] is off in the screen saver: what needs Android's own screens
  * is left out there.
  */
 @Composable
@@ -129,11 +119,9 @@ fun StandBySettingsScreen(
     }
 }
 
-/** The settings over StandBy itself, where the launcher's theme and screens are not around. */
+/** The settings over the screen saver, where the launcher's theme and screens are not around. */
 @Composable
 fun StandBySettingsOverlay(store: StandByStore, calendar: CalendarStore, onClose: () -> Unit) {
-    // A screen saver has no Back of its own to listen to.
-    if (LocalOnBackPressedDispatcherOwner.current != null) BackHandler(onBack = onClose)
     MaterialTheme(darkColorScheme(surface = Color.Black, primary = Color(0xFFFF9F0A), onPrimary = Color.Black)) {
         Box(
             Modifier
@@ -312,7 +300,6 @@ private fun Rows(
         if (!inApp) return@Column
 
         SettingsSection("Start by Itself")
-        AutoStart(settings, store)
         val context = LocalContext.current
         SettingsRow(
             "Screen Saver", subtitle = "While charging: choose ebb StandBy in Android's settings",
@@ -371,82 +358,6 @@ private fun PhotoFolder(settings: StandBySettings, store: StandByStore) {
         modifier = Modifier.clickable { picker.launch(null) }
     )
 }
-
-/** The switch, and while it is on, what Android still has to allow for it. */
-@Composable
-private fun AutoStart(settings: StandBySettings, store: StandByStore) {
-    val context = LocalContext.current
-    // Changed in Android's own screens, so looked at again on each return.
-    var resumes by remember { mutableIntStateOf(0) }
-    LifecycleResumeEffect(Unit) {
-        resumes++
-        onPauseOrDispose { }
-    }
-    val askForNotifications =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-            resumes++
-            // Denied twice, Android no longer asks.
-            if (!ok) context.open(
-                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-            )
-        }
-    SettingsToggle(
-        "When Locked and on Its Side", settings.autoStart,
-        subtitle = "Opens when the locked phone wakes resting on its side. No charger needed."
-    ) {
-        store.update { it.copy(autoStart = !it.autoStart) }
-        TriggerService.sync(context, !settings.autoStart)
-    }
-    if (!settings.autoStart) return
-    val access = remember(resumes) { Access.read(context) }
-
-    @Composable
-    fun need(title: String, about: String, allowed: Boolean, allow: () -> Unit) = SettingsRow(
-        title, subtitle = about, value = if (allowed) "Allowed" else "Allow…",
-        modifier = if (allowed) Modifier else Modifier.clickable(onClick = allow)
-    )
-    need("Notifications", "Android opens StandBy through a silent one", access.notifications) {
-        if (Build.VERSION.SDK_INT >= 33) {
-            askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-    if (Build.VERSION.SDK_INT >= 34) {
-        need("Full-Screen Notifications", "Lets it take the whole screen", access.fullScreen) {
-            context.open(
-                Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, context.packageUri())
-            )
-        }
-    }
-    need("Appear on Top", "Optional: opens a moment sooner", access.overlay) {
-        context.open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, context.packageUri()))
-    }
-    need("Unrestricted Battery Use", "Keeps One UI from stopping it", access.unrestricted) {
-        context.open(
-            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, context.packageUri())
-        )
-    }
-}
-
-private class Access(
-    val notifications: Boolean, val fullScreen: Boolean, val overlay: Boolean,
-    val unrestricted: Boolean
-) {
-    companion object {
-        fun read(context: Context): Access {
-            val manager = context.getSystemService(NotificationManager::class.java)
-            return Access(
-                notifications = manager.areNotificationsEnabled(),
-                fullScreen = Build.VERSION.SDK_INT < 34 || manager.canUseFullScreenIntent(),
-                overlay = Settings.canDrawOverlays(context),
-                unrestricted = context.getSystemService(PowerManager::class.java)
-                    .isIgnoringBatteryOptimizations(context.packageName)
-            )
-        }
-    }
-}
-
-private fun Context.packageUri(): Uri = Uri.parse("package:$packageName")
 
 /** Opens one of Android's settings screens, if this phone has it. */
 private fun Context.open(intent: Intent) {

@@ -58,8 +58,6 @@ data class StandBySettings(
     val nightMode: NightMode = NightMode.AUTO,
     /** The tree URI of the folder picked for the slideshow. */
     val photoFolder: String? = null,
-    /** Start StandBy when the phone wakes locked, in landscape and still. */
-    val autoStart: Boolean = false,
     /** Off power: minutes without a touch before the screen is let go to sleep (0 = never). */
     val batteryTimeoutMinutes: Int = 30,
     /** Off power: StandBy closes at or below this charge. */
@@ -116,7 +114,6 @@ class StandByStore @Inject constructor(@ApplicationContext context: Context) {
             lastPage = enumOr(p[LAST_PAGE], d.lastPage),
             nightMode = enumOr(p[NIGHT_MODE], d.nightMode),
             photoFolder = p[PHOTO_FOLDER],
-            autoStart = p[AUTO_START] ?: d.autoStart,
             batteryTimeoutMinutes = p[BATTERY_TIMEOUT] ?: d.batteryTimeoutMinutes,
             minBatteryPercent = p[MIN_BATTERY] ?: d.minBatteryPercent,
         )
@@ -141,7 +138,6 @@ class StandByStore @Inject constructor(@ApplicationContext context: Context) {
         p[LAST_PAGE] = s.lastPage.name
         p[NIGHT_MODE] = s.nightMode.name
         if (s.photoFolder == null) p.remove(PHOTO_FOLDER) else p[PHOTO_FOLDER] = s.photoFolder
-        p[AUTO_START] = s.autoStart
         p[BATTERY_TIMEOUT] = s.batteryTimeoutMinutes
         p[MIN_BATTERY] = s.minBatteryPercent
     }
@@ -168,7 +164,6 @@ class StandByStore @Inject constructor(@ApplicationContext context: Context) {
         val LAST_PAGE = stringPreferencesKey("last_page")
         val NIGHT_MODE = stringPreferencesKey("night_mode")
         val PHOTO_FOLDER = stringPreferencesKey("photo_folder")
-        val AUTO_START = booleanPreferencesKey("auto_start")
         val BATTERY_TIMEOUT = intPreferencesKey("battery_timeout_minutes")
         val MIN_BATTERY = intPreferencesKey("min_battery_percent")
     }
