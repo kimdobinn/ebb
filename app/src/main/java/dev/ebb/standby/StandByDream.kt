@@ -4,6 +4,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.ebb.calendar.CalendarStore
 import javax.inject.Inject
 import android.service.dreams.DreamService
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.Lifecycle
@@ -59,7 +61,16 @@ class StandByDream : DreamService(), LifecycleOwner, SavedStateRegistryOwner, Vi
                 setViewTreeSavedStateRegistryOwner(owner)
                 setViewTreeViewModelStoreOwner(owner)
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-                setContent { ForceLandscape { StandByRoot(store, calendar, host = owner) } }
+                setContent {
+                    val settings by store.settings.collectAsState(initial = null)
+                    settings?.let {
+                        Turned(it.dreamLandscape, it.flipped) {
+                            StandByRoot(store, calendar, host = owner, onTurn = {
+                                store.update { s -> s.copy(dreamLandscape = !s.dreamLandscape) }
+                            })
+                        }
+                    }
+                }
             },
         )
     }

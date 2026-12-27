@@ -152,7 +152,7 @@ fun Modifier.pageSwipes(
         )
     }
 
-/** StandBy on its side has pages of its own; swiping back past the first returns to the calendar. */
+/** StandBy has pages of its own; swiping back past the first returns to the calendar. */
 class StandByExitConnection(private val state: LauncherDrawerState) : NestedScrollConnection {
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
         if (source == NestedScrollSource.UserInput && state.isDragging) drag(available) else Offset.Zero

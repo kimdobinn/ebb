@@ -129,6 +129,9 @@ fun AppNavGraph(
                     }
                 },
                 onCalendarSettingsClick = openCalendarSettings,
+                onStandBySettingsClick = {
+                    navController.navigate(Routes.SETTINGS_STANDBY) { launchSingleTop = true }
+                },
                 onScreenTimeDetailsClick = {
                     navController.navigate(Routes.SCREEN_TIME) {
                         launchSingleTop = true
@@ -196,7 +199,9 @@ fun AppNavGraph(
             )
         }
         screen(route = Routes.SETTINGS_STANDBY) {
-            StandBySettingsScreen(standbyViewModel.store, onBackClick = onBackPressed)
+            StandBySettingsScreen(
+                standbyViewModel.store, standbyViewModel.calendar, onBackClick = onBackPressed
+            )
         }
         screen(route = Routes.SETTINGS_HOME_LAYOUT) {
             LayoutScreen(viewModel = hiltViewModel(it), onBackClick = onBackPressed)

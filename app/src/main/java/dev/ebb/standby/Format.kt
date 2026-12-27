@@ -15,6 +15,10 @@ object Format {
 
     fun minutes(now: LocalDateTime): String = "%02d".format(now.minute)
 
+    /** The time as read out. */
+    fun spoken(now: LocalDateTime, use24Hour: Boolean): String =
+        if (use24Hour) time(now, true) else "${time(now, false)} ${amPm(now)}"
+
     fun amPm(now: LocalDateTime): String = if (now.hour < 12) "AM" else "PM"
 
     /** Thursday, December 17 in the phone's language and order. */

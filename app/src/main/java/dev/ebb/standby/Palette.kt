@@ -4,14 +4,22 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.compositeOver
+import dev.ebb.ui.Backdrop
 
-/** StandBy's colours: always on pure black, and all red at night. */
+/** StandBy's colours: the theme's, and all red on black at night. */
 data class Palette(
+    val background: Color,
     val primary: Color,
     val secondary: Color,
     val faint: Color,
     val accent: Color,
     val card: Color,
+    val clock: Color,
+    val date: Color,
+    /** Over a photo, whatever the theme. */
+    val onPhoto: Color,
+    val backdrop: Backdrop?,
     val night: Boolean,
 ) {
     /** For photos and other full-colour content: nothing by day, red monochrome at night. */
@@ -21,21 +29,39 @@ data class Palette(
     fun tint(color: Color): Color = if (night) accent else color
 
     companion object {
-        fun day(accent: Color) = Palette(
-            primary = Color.White,
-            secondary = Color(0xFF9A9AA0),
-            faint = Color(0xFF3A3A3C),
-            accent = accent,
-            card = Color(0xFF1C1C1E),
-            night = false,
-        )
+        fun day(settings: StandBySettings): Palette {
+            val theme = settings.theme
+            val accent = settings.accent?.let(::Color) ?: theme.accent
+            // Opaque: the halves of a flip card lie over each other.
+            fun shade(part: Float) = theme.text.copy(alpha = part).compositeOver(theme.background)
+            return Palette(
+                background = theme.background,
+                primary = theme.text,
+                secondary = shade(0.66f),
+                faint = shade(0.24f),
+                accent = accent,
+                card = shade(0.11f),
+                clock = if (settings.colorClock) accent else theme.text,
+                date = if (settings.colorClock) theme.text else accent,
+                onPhoto = Color.White,
+                backdrop = theme.backdrop,
+                night = false,
+            )
+        }
+
+        private val Red = Color(0xFFE5200F)
 
         val Night = Palette(
-            primary = Color(0xFFE5200F),
+            background = Color.Black,
+            primary = Red,
             secondary = Color(0xFF8C1409),
             faint = Color(0xFF3D0803),
-            accent = Color(0xFFE5200F),
+            accent = Red,
             card = Color(0xFF160201),
+            clock = Red,
+            date = Red,
+            onPhoto = Red,
+            backdrop = null,
             night = true,
         )
 
@@ -52,4 +78,4 @@ data class Palette(
     }
 }
 
-val LocalPalette = staticCompositionLocalOf { Palette.day(Color(0xFFFF9F0A)) }
+val LocalPalette = staticCompositionLocalOf { Palette.day(StandBySettings()) }

@@ -142,22 +142,25 @@ fun SettingsPage(
     onBackClick: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    SettingsFrame(title, onBackClick) {
-        val scroll = rememberScrollState()
-        Column(
+    SettingsFrame(title, onBackClick) { SettingsScroll(Modifier.weight(1f), content) }
+}
+
+/** The scrolling rows of a [SettingsPage], for a page with something else beside them. */
+@Composable
+fun SettingsScroll(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val scroll = rememberScrollState()
+    Column(
+        modifier
+            .fillMaxWidth()
+            .fadingEdges({ scroll.canScrollBackward }, { scroll.canScrollForward })
+            .verticalScroll(scroll)
+    ) {
+        content()
+        Spacer(
             Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .fadingEdges({ scroll.canScrollBackward }, { scroll.canScrollForward })
-                .verticalScroll(scroll)
-        ) {
-            content()
-            Spacer(
-                Modifier
-                    .height(24.dp)
-                    .navigationBarsPadding()
-            )
-        }
+                .height(24.dp)
+                .navigationBarsPadding()
+        )
     }
 }
 

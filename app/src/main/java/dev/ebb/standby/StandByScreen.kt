@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.compose.animation.core.animateIntOffsetAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,25 +18,41 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.minimo.launcher.ui.theme.rememberFontFamily
 import dev.ebb.calendar.CalendarStore
 import java.time.LocalDateTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 
-/** StandBy with the saved settings: a page beside Home, over the lock screen, or a screen saver. */
+/**
+ * StandBy with the saved settings: a page beside Home, over the lock screen, or a screen saver.
+ * A double tap turns it, and holding it opens its settings.
+ */
 @Composable
 fun StandByRoot(
     store: StandByStore,
@@ -43,11 +60,59 @@ fun StandByRoot(
     host: StandByHost,
     modifier: Modifier = Modifier,
     // Beside Home it is built before it is seen; the light sensor waits for that.
-    active: Boolean = true
+    active: Boolean = true,
+    onTurn: () -> Unit,
+    // Where there is no screen for them to go to, the settings open over StandBy itself.
+    onSettings: (() -> Unit)? = null
 ) {
-    val settings by store.settings.collectAsStateWithLifecycle(initialValue = null)
-    Box(modifier.fillMaxSize().background(Color.Black)) {
-        settings?.let { StandByScreen(it, store::update, calendar, host, active) }
+    val saved by store.settings.collectAsStateWithLifecycle(initialValue = null)
+    val settings = saved ?: return Box(modifier.fillMaxSize().background(Color.Black))
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+
+    val turn by rememberUpdatedState(onTurn)
+    val openSettings by rememberUpdatedState(onSettings ?: { settingsOpen = true })
+    val touches = remember { StandByTouches({ turn() }, { openSettings() }) }
+    // Any touch counts as use, in the settings too.
+    var lastTouch by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    Box(
+        modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(PointerEventPass.Initial)
+                        lastTouch = SystemClock.elapsedRealtime()
+                    }
+                }
+            }
+    ) {
+        CompositionLocalProvider(LocalStandByTouches provides touches) {
+            StandByScreen(settings, store::update, calendar, host, active, lastTouch)
+        }
+        if (settingsOpen) StandBySettingsOverlay(store, calendar) { settingsOpen = false }
+    }
+}
+
+/** What a double tap and a long press do, wherever on StandBy they land. */
+class StandByTouches(val onTurn: () -> Unit, val onSettings: () -> Unit)
+
+private val LocalStandByTouches = staticCompositionLocalOf { StandByTouches({}, {}) }
+
+/** Takes StandBy's touches, and a page's own [onTap] with them, as the two can't be told apart later. */
+@Composable
+internal fun Modifier.standByTouches(onTap: (() -> Unit)? = null): Modifier {
+    val touches = LocalStandByTouches.current
+    val haptics = LocalHapticFeedback.current
+    val tap by rememberUpdatedState(onTap)
+    return pointerInput(touches) {
+        detectTapGestures(
+            onDoubleTap = { touches.onTurn() },
+            onLongPress = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                touches.onSettings()
+            },
+            onTap = { tap?.invoke() }
+        )
     }
 }
 
@@ -57,15 +122,14 @@ private fun StandByScreen(
     onUpdate: ((StandBySettings) -> StandBySettings) -> Unit,
     calendar: CalendarStore,
     host: StandByHost,
-    active: Boolean
+    active: Boolean,
+    lastTouch: Long
 ) {
     val battery by rememberBattery()
     val night = rememberNight(settings.nightMode, active)
     val onBattery = !battery.charging
-    val palette = if (night) Palette.Night else Palette.day(Color(settings.accent))
 
-    // Any touch counts as interaction. The brightness is always left to the phone.
-    var lastTouch by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    // The brightness is always left to the phone.
     // Off power the phone is let go to sleep: after a while untouched, or when the battery runs low.
     val close by rememberUpdatedState(host::close)
     LaunchedEffect(active, lastTouch, onBattery, settings.batteryTimeoutMinutes) {
@@ -82,37 +146,54 @@ private fun StandByScreen(
     }
 
     val now by rememberNow(everySecond = active && !onBattery)
+    val touches = LocalStandByTouches.current
 
-    CompositionLocalProvider(LocalPalette provides palette) {
+    StandByLook(settings, night) {
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black)
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            awaitPointerEvent(PointerEventPass.Initial)
-                            lastTouch = SystemClock.elapsedRealtime()
-                        }
-                    }
+                .standByTouches()
+                .semantics {
+                    customActions = listOf(
+                        CustomAccessibilityAction("Turn") { touches.onTurn(); true },
+                        CustomAccessibilityAction("StandBy settings") { touches.onSettings(); true }
+                    )
                 }
         ) {
             val portrait = maxHeight > maxWidth
-            BurnInShift {
-                if (portrait) PortraitClock(now, settings.use24Hour, calendar)
-                else LandscapePages(settings, onUpdate, calendar, battery, now)
+            BurnInShift { Pages(settings, onUpdate, calendar, battery, now, portrait) }
+        }
+    }
+}
+
+/** The pictures are softer than on Home: here text goes everywhere, for hours. */
+internal const val PICTURE_ALPHA = 0.6f
+
+/** The theme's colours, font and picture around [content]. */
+@Composable
+internal fun StandByLook(settings: StandBySettings, night: Boolean, content: @Composable () -> Unit) {
+    val palette = if (night) Palette.Night else remember(settings) { Palette.day(settings) }
+    val font = rememberFontFamily(settings.font) ?: FontFamily.SansSerif
+    CompositionLocalProvider(LocalPalette provides palette, LocalStandByFont provides font) {
+        Box(Modifier.fillMaxSize().background(palette.background)) {
+            val backdrop = palette.backdrop
+            if (backdrop != null) {
+                // A layer of its own: drawn once, whatever changes over it.
+                Box(Modifier.fillMaxSize().clipToBounds().graphicsLayer { alpha = PICTURE_ALPHA }.drawBehind { backdrop.paint(this) })
             }
+            content()
         }
     }
 }
 
 @Composable
-private fun LandscapePages(
+private fun Pages(
     settings: StandBySettings,
     onUpdate: ((StandBySettings) -> StandBySettings) -> Unit,
     calendar: CalendarStore,
     battery: Battery,
-    now: LocalDateTime
+    now: LocalDateTime,
+    portrait: Boolean
 ) {
     val pages = remember(settings.pages) {
         Page.entries.filter { it in settings.pages }.ifEmpty { listOf(Page.CLOCK) }
@@ -127,8 +208,8 @@ private fun LandscapePages(
         }
         HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { index ->
             when (pages[index]) {
-                Page.CLOCK -> ClockPage(settings, onUpdate, now, sweepSeconds = battery.charging)
-                Page.WIDGETS -> WidgetsPage(settings, onUpdate, now, battery, calendar)
+                Page.CLOCK -> ClockPage(settings, onUpdate, now, battery, calendar, portrait)
+                Page.WIDGETS -> WidgetsPage(settings, onUpdate, now, battery, calendar, portrait)
                 Page.PHOTOS -> PhotosPage(settings, now)
             }
         }

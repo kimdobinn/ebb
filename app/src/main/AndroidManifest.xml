@@ -112,14 +112,14 @@
             </intent-filter>
         </service>
 
-        <!-- StandBy over the lock screen, on its side. Beside Home it is a page of the launcher. -->
+        <!-- StandBy over the lock screen. Beside Home it is a page of the launcher. -->
         <activity
             android:name="dev.ebb.standby.StandByActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTask"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="landscape"
             android:showWhenLocked="true"
             android:taskAffinity=""
             android:theme="@style/StandByTheme"

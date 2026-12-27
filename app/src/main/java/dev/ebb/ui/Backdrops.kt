@@ -325,8 +325,8 @@ enum class Backdrop(internal val paint: DrawScope.() -> Unit) {
 /** The current theme's picture, or null for a plain colour. */
 val LocalBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
-/** One unit: the screen is always 400 of them wide. */
-private val DrawScope.u: Float get() = size.width / 400f
+/** One unit: the screen's short side is always 400 of them. */
+private val DrawScope.u: Float get() = size.minDimension / 400f
 
 private fun DrawScope.at(x: Float, y: Float) = Offset(size.width * x, size.height * y)
 

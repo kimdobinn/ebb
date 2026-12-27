@@ -39,6 +39,7 @@ import com.minimo.launcher.utils.HomePressedNotifier
 import dagger.hilt.android.AndroidEntryPoint
 import dev.ebb.calendar.CalendarViewModel
 import dev.ebb.calendar.parseHex
+import dev.ebb.standby.StandByStore
 import dev.ebb.standby.StandByViewModel
 import android.content.pm.ActivityInfo
 import androidx.compose.runtime.derivedStateOf
@@ -99,7 +100,8 @@ class MainActivity : ComponentActivity() {
             TurnWithPhone(
                 usual = state.screenOrientation.orientation,
                 calendarState = calendarState,
-                standbyState = standbyState
+                standbyState = standbyState,
+                standby = standbyViewModel.store
             )
             // StandBy takes the whole screen. The bars are back before Home comes into view.
             val fullScreen by remember {
@@ -238,20 +240,33 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** The calendar and StandBy also have a layout for the phone on its side; the rest keep [usual]. */
+/**
+ * The calendar and StandBy also have a layout for the phone on its side; the rest keep [usual].
+ * StandBy is turned only by its double tap, never by how the phone is held.
+ */
 @Composable
 private fun ComponentActivity.TurnWithPhone(
     usual: Int,
     calendarState: LauncherDrawerState,
-    standbyState: LauncherDrawerState
+    standbyState: LauncherDrawerState,
+    standby: StandByStore
 ) {
+    val standbyWay by remember(standby) {
+        standby.settings.map {
+            when {
+                !it.landscape -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                it.flipped -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+                else -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            }
+        }
+    }.collectAsState(initial = null)
     // Changes only once a page has come to rest: turning under the finger would end the swipe.
     var turning by rememberSaveable { mutableStateOf<Int?>(null) }
     LaunchedEffect(calendarState, standbyState) {
         snapshotFlow {
             when {
                 standbyState.progress >= 1f && standbyState.isOpen ->
-                    ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                    standbyWay ?: turning
                 // Follows the phone's own auto-rotate switch.
                 calendarState.progress >= 1f && calendarState.isOpen && standbyState.progress <= 0f ->
                     ActivityInfo.SCREEN_ORIENTATION_USER

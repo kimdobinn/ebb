@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import kotlinx.coroutines.flow.drop
 import android.os.BatteryManager
 import android.os.Build
@@ -48,32 +49,44 @@ import java.time.format.TextStyle as DayStyle
 import java.util.Locale
 
 /**
- * The split page: the clock on the left and a widget on the right. Swipe the widget up or down
+ * The split page: the clock beside a widget, or over it when upright. Swipe the widget up or down
  * for the next one. New kinds of widget (now playing, weather, hosted app widgets) are one more
  * [WidgetKind] and one more branch in the pager.
  */
 @Composable
-fun WidgetsPage(settings: StandBySettings, onUpdate: ((StandBySettings) -> StandBySettings) -> Unit, now: LocalDateTime, battery: Battery, calendar: CalendarStore) {
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-            when (settings.clockStyle) {
-                ClockStyle.ANALOG -> AnalogDial(now, sweepSeconds = battery.charging, Modifier.fillMaxHeight(0.92f).aspectRatio(1f))
-                ClockStyle.FLIP -> FlipClock(now, settings.use24Hour, Modifier.fillMaxSize())
-                ClockStyle.DIGITAL -> DigitalClock(now, settings.use24Hour, Modifier.fillMaxSize())
-            }
-        }
-        val kinds = WidgetKind.entries
-        val pager = rememberPagerState(initialPage = settings.widgetKind.ordinal) { kinds.size }
-        LaunchedEffect(pager) {
-            snapshotFlow { pager.settledPage }.drop(1).collect { index -> onUpdate { it.copy(widgetKind = kinds[index]) } }
-        }
-        VerticalPager(state = pager, modifier = Modifier.weight(1f).fillMaxHeight(), pageSpacing = 16.dp) { index ->
+fun WidgetsPage(
+    settings: StandBySettings,
+    onUpdate: ((StandBySettings) -> StandBySettings) -> Unit,
+    now: LocalDateTime,
+    battery: Battery,
+    calendar: CalendarStore,
+    portrait: Boolean
+) {
+    val kinds = WidgetKind.entries
+    val pager = rememberPagerState(initialPage = settings.widgetKind.ordinal) { kinds.size }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.drop(1).collect { index -> onUpdate { it.copy(widgetKind = kinds[index]) } }
+    }
+
+    @Composable
+    fun Halves(half: Modifier) {
+        LandscapeClock(settings, now, battery, half)
+        VerticalPager(state = pager, modifier = half, pageSpacing = 16.dp) { index ->
             WidgetCard {
                 when (kinds[index]) {
                     WidgetKind.CALENDAR -> CalendarWidget(now, calendar)
                     WidgetKind.BATTERY -> BatteryWidget(battery)
                 }
             }
+        }
+    }
+    if (portrait) {
+        Column(Modifier.fillMaxSize().padding(vertical = 24.dp), Arrangement.spacedBy(20.dp)) {
+            Halves(Modifier.weight(1f).fillMaxWidth())
+        }
+    } else {
+        Row(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp)) {
+            Halves(Modifier.weight(1f).fillMaxHeight())
         }
     }
 }
@@ -159,7 +172,7 @@ private fun BatteryWidget(battery: Battery) {
     }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val height = maxHeight
-        val ring = height * 0.74f
+        val ring = min(height * 0.74f, maxWidth * 0.8f)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.height(ring).aspectRatio(1f), contentAlignment = Alignment.Center) {
                 val low = !battery.charging && battery.percent <= 20

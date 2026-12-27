@@ -10,6 +10,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ActivityInfo
 import android.content.pm.ServiceInfo
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -116,7 +117,7 @@ class TriggerService : Service() {
         sensors.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_GAME)
         handler.postDelayed({
             stopSampling()
-            if (Posture.restsInLandscape(samples)) launch() else Log.i(TAG, "Woke, but not resting in landscape (${samples.size} samples)")
+            if (Posture.restsInLandscape(samples)) launch(Posture.landscape(samples)) else Log.i(TAG, "Woke, but not resting in landscape (${samples.size} samples)")
         }, SAMPLE_MS)
     }
 
@@ -125,13 +126,13 @@ class TriggerService : Service() {
         sampling = null
     }
 
-    private fun launch() {
+    private fun launch(orientation: Int) {
         if (StandByActivity.showing || !getSystemService(KeyguardManager::class.java).isKeyguardLocked) return
         Log.i(TAG, "Resting in landscape: starting StandBy")
         // Straight away where Android lets a background app open an activity ("Appear on top");
         // otherwise as a full-screen notification, which Android opens itself on a locked phone.
-        runCatching { startActivity(StandByActivity.intent(this, auto = true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        handler.postDelayed({ if (!StandByActivity.showing) LaunchNotification.show(this) }, FALLBACK_AFTER_MS)
+        runCatching { startActivity(StandByActivity.intent(this, auto = true, orientation).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        handler.postDelayed({ if (!StandByActivity.showing) LaunchNotification.show(this, orientation) }, FALLBACK_AFTER_MS)
     }
 
     companion object {
@@ -165,6 +166,11 @@ object Posture {
         return still && abs(mean[0]) >= SIDEWAYS_AT_LEAST && abs(mean[1]) <= UPRIGHT_AT_MOST
     }
 
+    /** Which way up that landscape is: x points out of the phone's right edge, positive when it is up. */
+    fun landscape(samples: List<FloatArray>): Int =
+        if (samples.sumOf { it[0].toDouble() } >= 0) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        else ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+
     private const val SIDEWAYS_AT_LEAST = 6.0f
     private const val UPRIGHT_AT_MOST = 4.0f
     private const val STILL_WITHIN = 1.2f
@@ -175,7 +181,7 @@ object LaunchNotification {
     private const val CHANNEL = "launch"
     private const val ID = 2
 
-    fun show(context: Context) {
+    fun show(context: Context, orientation: Int) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, "Open StandBy", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -186,7 +192,7 @@ object LaunchNotification {
             },
         )
         val open = PendingIntent.getActivity(
-            context, 1, StandByActivity.intent(context, auto = true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            context, 1, StandByActivity.intent(context, auto = true, orientation).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = Notification.Builder(context, CHANNEL)

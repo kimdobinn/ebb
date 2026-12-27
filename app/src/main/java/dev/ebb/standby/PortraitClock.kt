@@ -3,18 +3,18 @@ package dev.ebb.standby
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -24,36 +24,53 @@ import java.time.LocalDateTime
 
 private const val TODAY_LINES = 5
 
-/** Upright: the hour over the minutes, as large as fits, with the date and today in Glance. */
+/** Upright: the hour over the minutes, or the dial, with the date and today in Glance under it. */
 @Composable
-fun PortraitClock(now: LocalDateTime, use24Hour: Boolean, calendar: CalendarStore) {
+fun PortraitClock(settings: StandBySettings, now: LocalDateTime, battery: Battery, calendar: CalendarStore) {
     val palette = LocalPalette.current
+    val digits = rememberDigits()
     val today = now.toLocalDate()
-    val lines = remember(calendar.data, today) { calendar.linesOn(today) }
-    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 16.dp), Alignment.CenterStart) {
-        // Two bold digits are about 1.2 times as wide as their size.
-        val size = min(maxWidth / 1.2f, maxHeight * 0.36f)
-        val style = clockText(size, palette.accent)
-        Column {
-            listOf(Format.hours(now, use24Hour), Format.minutes(now)).forEach { part ->
-                Row(Modifier.height(size * 0.86f), verticalAlignment = Alignment.CenterVertically) {
-                    part.forEachIndexed { i, char ->
-                        key(part.length - i) {
-                            SlidingDigit(char, style, Modifier.wrapContentHeight(unbounded = true))
-                        }
-                    }
-                }
+    val lines = if (!settings.showToday) emptyList()
+    else remember(calendar.data, today) { calendar.linesOn(today) }
+    val under = underClock(settings, now, battery)
+    val scale = settings.clockSize / 100f
+    // The digits start at the edge, like the text under them; cards and a dial stand in the middle.
+    val fromEdge = settings.clockStyle == ClockStyle.DIGITAL
+    BoxWithConstraints(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        if (fromEdge) Alignment.CenterStart else Alignment.Center
+    ) {
+        val height = min(maxWidth / digits.widthOf("00"), maxHeight * 0.26f) * scale
+        val gap = 12.dp
+        val card = min((maxHeight * 0.62f - gap) / 2, maxWidth * 0.86f / CARD_ASPECT) * scale
+        val dial = min(maxWidth * 0.94f, maxHeight * 0.55f) * scale
+        Column(horizontalAlignment = if (fromEdge) Alignment.Start else Alignment.CenterHorizontally) {
+            val spoken = Modifier.clearAndSetSemantics {
+                contentDescription = Format.spoken(now, settings.use24Hour)
             }
-            Spacer(Modifier.height(24.dp))
+            when (settings.clockStyle) {
+                ClockStyle.DIGITAL -> Column(spoken, Arrangement.spacedBy(height * 0.2f)) {
+                    DigitRow(Format.hours(now, settings.use24Hour), height, palette.clock, digits)
+                    DigitRow(Format.minutes(now), height, palette.clock, digits)
+                }
+
+                ClockStyle.FLIP -> Column(spoken, Arrangement.spacedBy(gap)) {
+                    FlipCards(now, settings.use24Hour, card)
+                }
+
+                ClockStyle.ANALOG -> AnalogDial(now, sweepSeconds = battery.charging, spoken.size(dial))
+            }
+            if (under == null && lines.isEmpty()) return@Column
+            Spacer(Modifier.height(30.dp))
             Column(
-                Modifier.padding(start = size * 0.05f),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                Modifier.padding(start = if (fromEdge) height * digits.bearing else 0.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalAlignment = if (fromEdge) Alignment.Start else Alignment.CenterHorizontally
             ) {
-                BasicText(
-                    Format.date(now),
-                    style = clockText(22.dp, palette.primary, FontWeight.SemiBold)
-                )
-                Spacer(Modifier.height(2.dp))
+                if (under != null) {
+                    UnderLine(under, 22.dp)
+                    Spacer(Modifier.height(2.dp))
+                }
                 lines.take(TODAY_LINES).forEach { TodayLine(it) }
                 if (lines.size > TODAY_LINES) TodayLine("+${lines.size - TODAY_LINES}")
             }

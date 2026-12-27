@@ -1,6 +1,8 @@
 package com.minimo.launcher.ui.home
 
 import androidx.activity.BackEventCompat
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.focusGroup
@@ -74,6 +76,7 @@ fun LauncherScreen(
     drawerBackground: Color,
     onSettingsClick: () -> Unit,
     onCalendarSettingsClick: () -> Unit,
+    onStandBySettingsClick: () -> Unit,
     onScreenTimeDetailsClick: () -> Unit
 ) {
     val showsDrawer = drawerState.showsDrawer
@@ -81,14 +84,19 @@ fun LauncherScreen(
     val showsStandBy = standbyState.showsDrawer
     val showsPage = showsCalendar || showsStandBy
 
+    val activity = LocalActivity.current as? ComponentActivity
+
     // A drag whose fling never arrives (the launcher went to the background mid-swipe) must not
     // leave the drawer half open, so settle it to the nearer state.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (drawerState.isDragging) drawerState.release(0f)
         if (calendarState.isDragging) calendarState.release(0f)
-        // The phone is unlocked to use it, so it wakes on Home.
-        if (standbyState.isOpen) calendarState.snapClosed()
-        standbyState.snapClosed()
+        // The phone is unlocked to use it, so it wakes on Home. Only StandBy's own settings, which
+        // stop this screen but not the activity, lead back to it.
+        if (activity?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) != true) {
+            if (standbyState.isOpen) calendarState.snapClosed()
+            standbyState.snapClosed()
+        }
         viewModel.closeHomeLayers()
     }
 
@@ -263,7 +271,9 @@ fun LauncherScreen(
                     .nestedScroll(remember(standbyState) { StandByExitConnection(standbyState) })
             ) {
                 StandByRoot(
-                    standbyViewModel.store, standbyViewModel.calendar, host, active = showsStandBy
+                    standbyViewModel.store, standbyViewModel.calendar, host, active = showsStandBy,
+                    onTurn = { standbyViewModel.store.update { it.copy(landscape = !it.landscape) } },
+                    onSettings = onStandBySettingsClick
                 )
             }
         }

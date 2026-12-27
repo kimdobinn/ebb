@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -27,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -56,7 +54,7 @@ fun PhotosPage(settings: StandBySettings, now: LocalDateTime) {
     if (list.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             BasicText(
-                if (folder == null) "Pick a photo folder in ebb's StandBy settings." else "There are no photos in the picked folder.",
+                if (folder == null) "Hold to choose a photo folder." else "There are no photos in the picked folder.",
                 style = clockText(20.dp, palette.secondary, FontWeight.Medium).copy(textAlign = TextAlign.Center),
             )
         }
@@ -73,7 +71,7 @@ fun PhotosPage(settings: StandBySettings, now: LocalDateTime) {
         Modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(28.dp))
-            .pointerInput(list) { detectTapGestures { index = (index + 1) % list.size } },
+            .standByTouches(onTap = { index = (index + 1) % list.size }),
     ) {
         val shortSide = with(LocalDensity.current) { min(maxWidth, maxHeight).roundToPx() }
         // The last photo stays until the next one is read.
@@ -99,9 +97,9 @@ fun PhotosPage(settings: StandBySettings, now: LocalDateTime) {
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)))),
         )
         Column(Modifier.align(Alignment.BottomStart).padding(start = timeSize * 0.45f, bottom = timeSize * 0.4f)) {
-            BasicText(Format.time(now, settings.use24Hour), style = clockText(timeSize, palette.primary))
+            BasicText(Format.time(now, settings.use24Hour), style = clockText(timeSize, palette.onPhoto))
             Spacer(Modifier.height(timeSize * 0.14f))
-            BasicText(Format.date(now), style = clockText(timeSize * 0.3f, palette.primary, FontWeight.SemiBold))
+            BasicText(Format.date(now), style = clockText(timeSize * 0.3f, palette.onPhoto, FontWeight.SemiBold))
         }
     }
 }
