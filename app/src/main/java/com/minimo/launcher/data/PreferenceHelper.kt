@@ -40,6 +40,15 @@ class PreferenceHelper @Inject constructor(
         preferences.edit { pref.write(it, value) }
     }
 
+    /** Saves [pref], a part of the theme, and shows the theme's background instead of the wallpaper. */
+    suspend fun <T> setAndShowTheme(pref: Pref<T, *>, value: T) {
+        preferences.edit {
+            pref.write(it, value)
+            Prefs.enableWallpaper.write(it, false)
+            Prefs.enableWallpaperOnDrawer.write(it, false)
+        }
+    }
+
     /** Emits the current value, then each change. */
     fun <T> observe(pref: Pref<T, *>): Flow<T> = observe(pref::read)
 

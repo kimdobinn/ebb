@@ -141,8 +141,13 @@ class CustomisationViewModel @Inject constructor(
         return ""
     }
 
-    fun onThemeModeChanged(mode: ThemeMode) = save(Prefs.themeMode, mode)
-    fun onCustomColorsChanged(colors: CustomColors) = save(Prefs.customColors, colors)
+    // Over the wallpaper a new theme would be seen in Settings only.
+    private fun <T> saveTheme(pref: Pref<T, *>, value: T) {
+        viewModelScope.launch { preferenceHelper.setAndShowTheme(pref, value) }
+    }
+
+    fun onThemeModeChanged(mode: ThemeMode) = saveTheme(Prefs.themeMode, mode)
+    fun onCustomColorsChanged(colors: CustomColors) = saveTheme(Prefs.customColors, colors)
     fun onClockSizeChanged(size: Int) = save(Prefs.homeTimeTextSize, size)
     fun onScreenMarginChanged(margin: Int) = save(Prefs.screenMargin, margin)
     fun onToggleStopwatch() = save(Prefs.showStopwatch, !_state.value.showStopwatch)
@@ -240,7 +245,7 @@ class CustomisationViewModel @Inject constructor(
         if (layout == HomeLayout.Stacked) save(Prefs.showHomeClock, true)
     }
 
-    fun onToggleBlackTheme() = save(Prefs.blackTheme, !_state.value.blackTheme)
+    fun onToggleBlackTheme() = saveTheme(Prefs.blackTheme, !_state.value.blackTheme)
     fun onToggleShowHomeClock() = save(Prefs.showHomeClock, !_state.value.showHomeClock)
     fun onHomeTimeFormatChanged(format: HomeTimeFormat) = save(Prefs.timeFormat, format)
     fun onToggleShowBatteryLevel() = save(Prefs.showBatteryLevel, !_state.value.showBatteryLevel)

@@ -141,7 +141,7 @@ fun AppearanceScreen(
         )
         SettingsToggle(
             stringResource(R.string.wallpaper), state.showWallpaper,
-            subtitle = "Show the phone's wallpaper instead of the theme's background",
+            subtitle = "Show the phone's wallpaper instead of the theme's background. Choosing a theme turns this off.",
             onToggle = viewModel::onToggleWallpaper
         )
         SettingsToggle(
