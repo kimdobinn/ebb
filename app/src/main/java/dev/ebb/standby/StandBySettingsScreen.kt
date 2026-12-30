@@ -239,8 +239,8 @@ private fun Rows(
 ) {
     Column {
         SettingsNote(
-            "Double-tap StandBy to turn it, hold it to come here. Swipe up or down for another " +
-                    "clock, sideways for the next page.",
+            "Double-tap StandBy to turn it, hold it to come here. Drag up or down for its " +
+                    "brightness, sideways for the next page.",
             Modifier.padding(horizontal = SettingsSpacing)
         )
         Themes(settings, store, calendar, landscape)
@@ -286,6 +286,11 @@ private fun Rows(
                 if (!on || settings.pages.size > 1) store.update {
                     it.copy(pages = if (on) it.pages - page else it.pages + page)
                 }
+            }
+        }
+        if (Page.WIDGETS in settings.pages) {
+            SettingsChoice("Widget", settings.widgetKind, WidgetKind.entries, label = { it.label }) { kind ->
+                store.update { it.copy(widgetKind = kind) }
             }
         }
         if (inApp && Page.PHOTOS in settings.pages) PhotoFolder(settings, store)

@@ -271,7 +271,7 @@ fun LauncherScreen(
                     .nestedScroll(remember(standbyState) { StandByExitConnection(standbyState) })
             ) {
                 StandByRoot(
-                    standbyViewModel.store, standbyViewModel.calendar, host, active = showsStandBy,
+                    standbyViewModel.store, standbyViewModel.calendar, host, activity?.window, active = showsStandBy,
                     onTurn = { standbyViewModel.store.update { it.copy(landscape = !it.landscape) } },
                     onSettings = onStandBySettingsClick
                 )

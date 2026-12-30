@@ -65,7 +65,7 @@ class StandByDream : DreamService(), LifecycleOwner, SavedStateRegistryOwner, Vi
                     val settings by store.settings.collectAsState(initial = null)
                     settings?.let {
                         Turned(it.dreamLandscape, it.flipped) {
-                            StandByRoot(store, calendar, host = owner, onTurn = {
+                            StandByRoot(store, calendar, host = owner, window = window, onTurn = {
                                 store.update { s -> s.copy(dreamLandscape = !s.dreamLandscape) }
                             })
                         }

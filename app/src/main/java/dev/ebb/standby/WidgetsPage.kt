@@ -15,15 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.VerticalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -38,7 +34,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
-import kotlinx.coroutines.flow.drop
 import android.os.BatteryManager
 import android.os.Build
 import androidx.compose.runtime.remember
@@ -49,34 +44,25 @@ import java.time.format.TextStyle as DayStyle
 import java.util.Locale
 
 /**
- * The split page: the clock beside a widget, or over it when upright. Swipe the widget up or down
- * for the next one. New kinds of widget (now playing, weather, hosted app widgets) are one more
- * [WidgetKind] and one more branch in the pager.
+ * The split page: the clock beside a widget, or over it when upright. New
+ * kinds of widget (now playing, weather, hosted app widgets) are one more [WidgetKind] and one
+ * more branch here.
  */
 @Composable
 fun WidgetsPage(
     settings: StandBySettings,
-    onUpdate: ((StandBySettings) -> StandBySettings) -> Unit,
     now: LocalDateTime,
     battery: Battery,
     calendar: CalendarStore,
     portrait: Boolean
 ) {
-    val kinds = WidgetKind.entries
-    val pager = rememberPagerState(initialPage = settings.widgetKind.ordinal) { kinds.size }
-    LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }.drop(1).collect { index -> onUpdate { it.copy(widgetKind = kinds[index]) } }
-    }
-
     @Composable
     fun Halves(half: Modifier) {
         LandscapeClock(settings, now, battery, half)
-        VerticalPager(state = pager, modifier = half, pageSpacing = 16.dp) { index ->
-            WidgetCard {
-                when (kinds[index]) {
-                    WidgetKind.CALENDAR -> CalendarWidget(now, calendar)
-                    WidgetKind.BATTERY -> BatteryWidget(battery)
-                }
+        WidgetCard(half) {
+            when (settings.widgetKind) {
+                WidgetKind.CALENDAR -> CalendarWidget(now, calendar)
+                WidgetKind.BATTERY -> BatteryWidget(battery)
             }
         }
     }
@@ -92,10 +78,9 @@ fun WidgetsPage(
 }
 
 @Composable
-private fun WidgetCard(content: @Composable () -> Unit) {
+private fun WidgetCard(modifier: Modifier, content: @Composable () -> Unit) {
     Box(
-        Modifier
-            .fillMaxSize()
+        modifier
             .padding(vertical = 6.dp)
             .background(LocalPalette.current.card, RoundedCornerShape(32.dp))
             .padding(horizontal = 24.dp, vertical = 20.dp),

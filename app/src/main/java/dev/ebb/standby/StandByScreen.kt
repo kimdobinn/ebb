@@ -1,6 +1,7 @@
 package dev.ebb.standby
 
 import android.os.SystemClock
+import android.view.Window
 import androidx.compose.animation.core.animateIntOffsetAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -51,13 +52,15 @@ import kotlinx.coroutines.flow.drop
 
 /**
  * StandBy with the saved settings: a page beside Home, or a screen saver.
- * A double tap turns it, and holding it opens its settings.
+ * A double tap turns it, holding it opens its settings, and dragging up or down on it changes
+ * the brightness of [window].
  */
 @Composable
 fun StandByRoot(
     store: StandByStore,
     calendar: CalendarStore,
     host: StandByHost,
+    window: Window?,
     modifier: Modifier = Modifier,
     // Beside Home it is built before it is seen; the light sensor waits for that.
     active: Boolean = true,
@@ -69,6 +72,7 @@ fun StandByRoot(
     val settings = saved ?: return Box(modifier.fillMaxSize().background(Color.Black))
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
 
+    val brightness = rememberStandByBrightness(window, active)
     val turn by rememberUpdatedState(onTurn)
     val openSettings by rememberUpdatedState(onSettings ?: { settingsOpen = true })
     val touches = remember { StandByTouches({ turn() }, { openSettings() }) }
@@ -87,7 +91,7 @@ fun StandByRoot(
             }
     ) {
         CompositionLocalProvider(LocalStandByTouches provides touches) {
-            StandByScreen(settings, store::update, calendar, host, active, lastTouch)
+            StandByScreen(settings, store::update, calendar, host, brightness, active, lastTouch)
         }
         if (settingsOpen) StandBySettingsOverlay(store, calendar) { settingsOpen = false }
     }
@@ -122,6 +126,7 @@ private fun StandByScreen(
     onUpdate: ((StandBySettings) -> StandBySettings) -> Unit,
     calendar: CalendarStore,
     host: StandByHost,
+    brightness: StandByBrightness,
     active: Boolean,
     lastTouch: Long
 ) {
@@ -129,7 +134,6 @@ private fun StandByScreen(
     val night = rememberNight(settings.nightMode, active)
     val onBattery = !battery.charging
 
-    // The brightness is always left to the phone.
     // Off power the phone is let go to sleep: after a while untouched, or when the battery runs low.
     val close by rememberUpdatedState(host::close)
     LaunchedEffect(active, lastTouch, onBattery, settings.batteryTimeoutMinutes) {
@@ -153,15 +157,19 @@ private fun StandByScreen(
             Modifier
                 .fillMaxSize()
                 .standByTouches()
+                .brightnessDrag(brightness)
                 .semantics {
                     customActions = listOf(
                         CustomAccessibilityAction("Turn") { touches.onTurn(); true },
-                        CustomAccessibilityAction("StandBy settings") { touches.onSettings(); true }
+                        CustomAccessibilityAction("StandBy settings") { touches.onSettings(); true },
+                        CustomAccessibilityAction("Brighter") { brightness.changeBy(0.1f); true },
+                        CustomAccessibilityAction("Darker") { brightness.changeBy(-0.1f); true }
                     )
                 }
         ) {
             val portrait = maxHeight > maxWidth
             BurnInShift { Pages(settings, onUpdate, calendar, battery, now, portrait) }
+            BrightnessBar(brightness)
         }
     }
 }
@@ -208,8 +216,8 @@ private fun Pages(
         }
         HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { index ->
             when (pages[index]) {
-                Page.CLOCK -> ClockPage(settings, onUpdate, now, battery, calendar, portrait)
-                Page.WIDGETS -> WidgetsPage(settings, onUpdate, now, battery, calendar, portrait)
+                Page.CLOCK -> ClockFace(settings, now, battery, calendar, portrait)
+                Page.WIDGETS -> WidgetsPage(settings, now, battery, calendar, portrait)
                 Page.PHOTOS -> PhotosPage(settings, now)
             }
         }

@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.pager.VerticalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -28,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -56,33 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import dev.ebb.calendar.CalendarStore
-import kotlinx.coroutines.flow.drop
 import java.time.LocalDateTime
-
-/** The full-screen clock; swipe up or down for the next style. */
-@Composable
-fun ClockPage(
-    settings: StandBySettings,
-    onUpdate: ((StandBySettings) -> StandBySettings) -> Unit,
-    now: LocalDateTime,
-    battery: Battery,
-    calendar: CalendarStore,
-    portrait: Boolean
-) {
-    val styles = ClockStyle.entries
-    val pager = rememberPagerState(initialPage = settings.clockStyle.ordinal) { styles.size }
-    LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }.drop(1).collect { index -> onUpdate { it.copy(clockStyle = styles[index]) } }
-    }
-    // Changed in settings, over the page the pager remembers.
-    LaunchedEffect(pager, settings.clockStyle) {
-        val page = settings.clockStyle.ordinal
-        if (!pager.isScrollInProgress && pager.currentPage != page) pager.scrollToPage(page)
-    }
-    VerticalPager(state = pager, modifier = Modifier.fillMaxSize()) { index ->
-        ClockFace(settings.copy(clockStyle = styles[index]), now, battery, calendar, portrait)
-    }
-}
 
 /** The clock as set, filling its space. */
 @Composable

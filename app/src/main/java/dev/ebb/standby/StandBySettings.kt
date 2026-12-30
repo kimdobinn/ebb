@@ -26,7 +26,7 @@ enum class Page(val label: String, val about: String) {
     PHOTOS("Photos", "A slideshow of a folder you choose")
 }
 enum class ClockStyle(val label: String) { DIGITAL("Digits"), FLIP("Flip"), ANALOG("Analog") }
-enum class WidgetKind { CALENDAR, BATTERY }
+enum class WidgetKind(val label: String) { CALENDAR("Next in Glance"), BATTERY("Battery") }
 enum class NightMode(val label: String) { AUTO("Automatic"), ALWAYS("Always"), OFF("Off") }
 
 /** What StandBy shows and when. */
