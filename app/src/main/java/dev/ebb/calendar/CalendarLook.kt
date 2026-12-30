@@ -31,6 +31,16 @@ data class CalendarLook(
     val academicStart: LocalDate = LocalDate.of(LocalDate.now().year, 9, 1),
     val pastWeeks: Int = 0
 ) {
+    /**
+     * For the month view, which has colours of its own: tiles nearly black, white text. Only the
+     * days it shows are chosen.
+     */
+    fun month() = CalendarLook(
+        tileColor = "#484848", tileOpacity = 0.28f, tileGap = 5f, tileCornerRadius = 7f, cellPadding = 2f,
+        textColor = "#FFFFFF", displayMode = DisplayMode.FullMonth, columns = columns,
+        firstWeekday = firstWeekday, weekNumbers = WeekNumberMode.Off
+    )
+
     /** One week at a time, for the views made of large days. */
     fun oneWeek() = copy(displayMode = DisplayMode.CrossMonth, rows = 1, pastWeeks = 0)
 

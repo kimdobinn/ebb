@@ -49,6 +49,12 @@ data class CalendarStyle(
         return copy(gap = gap * 2, padding = padding * 2.4f, body = body.larger(), header = header.larger())
     }
 
+    /** For the boxes in a month's days: about five Korean letters to a line at the usual size. */
+    fun small(): CalendarStyle {
+        val size = body.fontSize.value - 1.5f
+        return copy(body = body.copy(fontSize = size.sp, lineHeight = (size * 1.35f).sp))
+    }
+
     /** A tile's fill: [color] or the usual one, stronger while it is edited. */
     fun fill(color: Color? = null, editing: Boolean = false): Color = (color ?: tile)
         .copy(alpha = (look.tileOpacity + if (editing) 0.2f else 0f).coerceAtMost(1f))

@@ -228,8 +228,7 @@ fun LauncherScreen(
         }
 
         if (pagesBuilt) {
-            val settings = calendarViewModel.settings
-            val background = calendarBackground(settings.showWallpaper, settings.dim)
+            val background = calendarBackground(calendarViewModel.settings)
             Box(
                 modifier = Modifier
                     .fillMaxSize()

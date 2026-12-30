@@ -124,8 +124,28 @@ private fun Account(sync: CalendarSync) {
 
 @Composable
 private fun Look(settings: CalendarSettings) {
-    val look = settings.look
+    if (settings.view != CalendarView.Month) TileLook(settings)
     val context = LocalContext.current
+    // Fonts are added and removed in Appearance.
+    val customFonts by produceState(emptyList()) {
+        value = withContext(Dispatchers.IO) { CustomFonts.list(context) }
+    }
+    val fonts = listOf<String?>(null, "") + AvailableFonts + customFonts.map { it.value }
+    SettingsChoice(
+        title = "Font",
+        selected = settings.font.takeIf { it in fonts },
+        options = fonts,
+        onSelect = settings::changeFont,
+        font = { font -> font?.let { rememberFontFamily(it) ?: FontFamily.Default } },
+        label = { font -> fontName(font, customFonts.associate { it.value to it.name }) }
+    )
+    SettingsSlider("Text size", settings.textSize, CalendarSettings.TEXT_SIZES, onChange = settings::changeTextSize)
+}
+
+/** Colours and distances, which the month view has its own of. */
+@Composable
+private fun TileLook(settings: CalendarSettings) {
+    val look = settings.look
     SettingsToggle(
         title = "Use Glance's look",
         subtitle = "Colors and layout as on the Mac. Changing one below turns this off.",
@@ -161,21 +181,6 @@ private fun Look(settings: CalendarSettings) {
     if (settings.showWallpaper) {
         SettingsSlider("Darken wallpaper", settings.dim, 0..90, "%", step = 5, onChange = settings::changeDim)
     }
-
-    // Fonts are added and removed in Appearance.
-    val customFonts by produceState(emptyList()) {
-        value = withContext(Dispatchers.IO) { CustomFonts.list(context) }
-    }
-    val fonts = listOf<String?>(null, "") + AvailableFonts + customFonts.map { it.value }
-    SettingsChoice(
-        title = "Font",
-        selected = settings.font.takeIf { it in fonts },
-        options = fonts,
-        onSelect = settings::changeFont,
-        font = { font -> font?.let { rememberFontFamily(it) ?: FontFamily.Default } },
-        label = { font -> fontName(font, customFonts.associate { it.value to it.name }) }
-    )
-    SettingsSlider("Text size", settings.textSize, CalendarSettings.TEXT_SIZES, onChange = settings::changeTextSize)
 }
 
 private fun fontName(font: String?, custom: Map<String, String>): String = when (font) {
@@ -189,27 +194,28 @@ private fun Layout(settings: CalendarSettings) {
     val look = settings.look
     SettingsChoice(
         title = "View",
-        subtitle = "Upright. On its side the phone always shows the grid.",
+        subtitle = "On its side, Planner and Day list become the grid.",
         selected = settings.view,
         options = CalendarView.entries,
         onSelect = settings::changeView,
         label = { it.label }
     )
-    SettingsChoice(
+    val month = settings.view == CalendarView.Month
+    if (!month) SettingsChoice(
         title = "Grid shows",
         selected = look.displayMode,
         options = DisplayMode.entries,
         onSelect = { mode -> settings.change { it.copy(displayMode = mode) } },
         label = { it.label }
     )
-    SettingsChoice(
+    if (!month) SettingsChoice(
         title = "Weeks",
         selected = look.rows,
         options = listOf(0) + (4..8),
         onSelect = { rows -> settings.change { it.copy(rows = rows) } },
         label = { if (it == 0) "Auto" else "$it" }
     )
-    if (look.displayMode == DisplayMode.CrossMonth) {
+    if (!month && look.displayMode == DisplayMode.CrossMonth) {
         SettingsChoice(
             title = "Past weeks",
             selected = look.pastWeeks,
@@ -232,7 +238,7 @@ private fun Layout(settings: CalendarSettings) {
         onSelect = { day -> settings.change { it.copy(firstWeekday = day) } },
         label = { if (it == 1) "Sunday" else "Monday" }
     )
-    SettingsChoice(
+    if (!month) SettingsChoice(
         title = "Week numbers",
         selected = look.weekNumbers,
         options = WeekNumberMode.entries,

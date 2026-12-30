@@ -50,7 +50,7 @@ import dev.ebb.calendar.parseHex
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-private val DateFormat = DateTimeFormatter.ofPattern("EEEE, MMMM d")
+private val DateFormat = DateTimeFormatter.ofPattern("EEE, MMM d")
 
 /**
  * A day being edited. Glance edits inside the tile; a tile here is a finger wide, so the same tile

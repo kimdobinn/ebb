@@ -485,13 +485,19 @@ private fun DayCell(
             number()
             text()
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            DayAction.entries.forEach { action ->
-                DropdownMenuItem(
-                    text = { Text(action.label) },
-                    onClick = { menu = false; onAction(date, action) }
-                )
-            }
+        DayMenu(menu, { menu = false }) { onAction(date, it) }
+    }
+}
+
+/** What holding a day offers. */
+@Composable
+internal fun DayMenu(open: Boolean, onDismiss: () -> Unit, onAction: (DayAction) -> Unit) {
+    DropdownMenu(open, onDismiss) {
+        DayAction.entries.forEach { action ->
+            DropdownMenuItem(
+                text = { Text(action.label) },
+                onClick = { onDismiss(); onAction(action) }
+            )
         }
     }
 }

@@ -2,6 +2,7 @@ package dev.ebb.calendar.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +42,7 @@ import com.minimo.launcher.R
 import com.minimo.launcher.ui.components.rememberCurrentDateTime
 import com.minimo.launcher.ui.theme.LocalScreenMargin
 import dev.ebb.calendar.CalendarGrid
+import dev.ebb.calendar.CalendarSettings
 import dev.ebb.calendar.CalendarStore
 import dev.ebb.calendar.CalendarSync
 import dev.ebb.calendar.CalendarView
@@ -75,9 +77,11 @@ fun CalendarPage(
     val store = viewModel.store
     val settings = viewModel.settings
     val onItsSide = LocalWindowInfo.current.containerSize.run { width > height }
-    val view = if (onItsSide) CalendarView.Grid else settings.view
+    val month = settings.view == CalendarView.Month
+    val view = if (onItsSide && !month) CalendarView.Grid else settings.view
     val look = remember(settings.look, onItsSide, view) {
-        if (onItsSide) settings.look.onItsSide()
+        if (month) settings.look.month()
+        else if (onItsSide) settings.look.onItsSide()
         else if (view == CalendarView.Grid) settings.look
         else settings.look.oneWeek()
     }
@@ -132,17 +136,29 @@ fun CalendarPage(
                 .padding(minOf(LocalScreenMargin.current, 8.dp)),
             verticalArrangement = Arrangement.spacedBy(style.gap)
         ) {
-            TopBar(
+            fun changeView(view: CalendarView) {
+                todoOpen = false
+                // From the top of the same week.
+                scroll.show(scroll.anchor)
+                settings.changeView(view)
+            }
+            if (month) MonthBar(
+                style = style,
+                anchor = scroll.anchor,
+                today = today,
+                height = if (onItsSide) 40.dp else 52.dp,
+                todoOpen = todoOpen,
+                onViewChange = ::changeView,
+                onJumpClick = { picking = true },
+                onTodoClick = { edit(null); todoOpen = !todoOpen },
+                onTodayClick = { todoOpen = false; scroll.show(today) },
+                onSettingsClick = onSettingsClick
+            ) else TopBar(
                 style = style,
                 title = title(scroll, today, style, view),
                 // On its side there is only the grid.
                 view = view.takeIf { !onItsSide },
-                onViewChange = {
-                    todoOpen = false
-                    // From the top of the same week.
-                    scroll.show(scroll.anchor)
-                    settings.changeView(it)
-                },
+                onViewChange = ::changeView,
                 todoOpen = todoOpen,
                 onTitleClick = { todoOpen = false; scroll.show(today) },
                 onJumpClick = { picking = true },
@@ -162,7 +178,10 @@ fun CalendarPage(
                 val place = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                if (view == CalendarView.Grid) {
+                if (month) {
+                    MonthHeader(style, today)
+                    MonthGrid(scroll, store, style, today, editing, ::onAction, place)
+                } else if (view == CalendarView.Grid) {
                     WeekdayHeader(style, today)
                     WeekGrid(scroll, store, style, today, editing, ::onAction, place)
                 } else {
@@ -310,25 +329,31 @@ internal fun CalendarIcon(
     style: CalendarStyle,
     modifier: Modifier = Modifier,
     size: Dp = 34.dp,
+    iconSize: Dp = 18.dp,
     highlighted: Boolean = false,
+    selected: Boolean = false,
     onClick: () -> Unit
 ) {
     Box(
         modifier
             .size(size)
             .clip(CircleShape)
+            .background(if (selected) style.text.copy(alpha = 0.2f) else Color.Transparent)
             .clickable(onClickLabel = description, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             painterResource(icon),
             contentDescription = description,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(iconSize),
             tint = if (highlighted) style.text else style.text.copy(alpha = 0.72f)
         )
     }
 }
 
-/** What is behind the calendar: the dimmed wallpaper, or one dark colour. */
-fun calendarBackground(showWallpaper: Boolean, dimPercent: Int): Color =
-    if (showWallpaper) Color.Black.copy(alpha = dimPercent / 100f) else Color(0xFF101114)
+/** What is behind the calendar: the dimmed wallpaper, or one dark colour; black for the month. */
+fun calendarBackground(settings: CalendarSettings): Color = when {
+    settings.view == CalendarView.Month -> Color.Black
+    settings.showWallpaper -> Color.Black.copy(alpha = settings.dim / 100f)
+    else -> Color(0xFF101114)
+}

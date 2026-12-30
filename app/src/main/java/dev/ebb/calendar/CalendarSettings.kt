@@ -6,8 +6,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 
-/** How the calendar is laid out on an upright phone. On its side it is always Glance's grid. */
+/** How the calendar is laid out. On its side the phone shows [Month] or, for the rest, [Grid]. */
 enum class CalendarView(val label: String) {
+    /** A whole month like Samsung's calendar, with a box for each line of a day. */
+    Month("Month"),
+
     /** A week as two columns of large days, with the to-do list last. */
     Planner("Planner"),
 
@@ -35,7 +38,7 @@ class CalendarSettings(private val preferences: SharedPreferences) {
 
     var view by mutableStateOf(
         preferences.getString(KEY_VIEW, null).let { saved ->
-            CalendarView.entries.firstOrNull { it.name == saved } ?: CalendarView.Planner
+            CalendarView.entries.firstOrNull { it.name == saved } ?: CalendarView.Month
         }
     )
         private set
@@ -100,7 +103,8 @@ class CalendarSettings(private val preferences: SharedPreferences) {
         private const val KEY_ACCOUNT_LOOK = "account_look"
         private const val KEY_OWN_LOOK = "own_look"
         private const val KEY_TEXT_SIZE = "text_size"
-        private const val KEY_VIEW = "view"
+        // Not "view": everyone starts on Month, which came later than the others.
+        private const val KEY_VIEW = "view_2"
         private const val KEY_FONT = "font"
         private const val KEY_WALLPAPER = "wallpaper"
         private const val KEY_DIM = "dim"
