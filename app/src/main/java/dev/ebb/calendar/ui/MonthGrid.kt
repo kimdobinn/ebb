@@ -5,6 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,25 +21,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.pager.VerticalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
@@ -62,15 +64,12 @@ import dev.ebb.calendar.occurs
 import dev.ebb.calendar.parseHex
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle as NameStyle
 import java.util.Locale
-import kotlin.math.abs
-import kotlinx.coroutines.flow.drop
 
-// A month as Samsung's calendar shows it: dark tiles on black, and in each day a small box for
+// Weeks as Samsung's calendar shows it: dark tiles on black, and in each day a small box for
 // every line of its note.
 
 private val Saturday = Color(0xFF3E7FDB)
@@ -228,13 +227,7 @@ internal fun MonthHeader(style: CalendarStyle, today: LocalDate) {
     }
 }
 
-private val FirstMonth = YearMonth.of(1970, 1)
-private const val MONTHS = 12 * 200
-
-private val LocalDate.page: Int
-    get() = ((year - FirstMonth.year) * 12 + monthValue - 1).coerceIn(0, MONTHS - 1)
-
-/** Whole months, one over the other: swipe up for the next. */
+/** Weeks that run on from one month to the next: they follow the finger and stop at whole weeks. */
 @Composable
 internal fun MonthGrid(
     scroll: WeekScroll,
@@ -245,80 +238,82 @@ internal fun MonthGrid(
     onAction: (LocalDate, DayAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val page = scroll.anchor.page
-    val pager = rememberPagerState(page) { MONTHS }
+    val look = style.look
     val measurer = rememberTextMeasurer(cacheSize = 256)
     val small = remember(style) { style.small() }
-    // The title changes as soon as it is clear where a swipe ends.
-    LaunchedEffect(pager) {
-        snapshotFlow { pager.targetPage }.drop(1).collect {
-            if (it != scroll.anchor.page) scroll.show(FirstMonth.plusMonths(it.toLong()).atDay(1))
-        }
-    }
-    LaunchedEffect(page) {
-        when (abs(pager.targetPage - page)) {
-            0 -> Unit
-            1 -> pager.animateScrollToPage(page)
-            else -> pager.scrollToPage(page)
-        }
-    }
-    VerticalPager(pager, modifier, pageSpacing = style.gap) { index ->
-        val month = remember(index) { FirstMonth.plusMonths(index.toLong()) }
-        Month(month, store, small, measurer, today, editing, onAction)
-    }
-}
-
-@Composable
-private fun Month(
-    month: YearMonth,
-    store: CalendarStore,
-    style: CalendarStyle,
-    measurer: TextMeasurer,
-    today: LocalDate,
-    editing: LocalDate?,
-    onAction: (LocalDate, DayAction) -> Unit
-) {
-    val look = style.look
-    val weeks = remember(month, look) {
-        val first = month.atDay(1)
-        val start = CalendarGrid.firstWeek(first, look)
-        List(CalendarGrid.rowCount(first, look)) { CalendarGrid.week(start.plusWeeks(it.toLong()), look).days }
-    }
-    val data = store.data
-    val chips = remember(data.days, data.tasks, weeks) {
-        val active = store.activeTasks
-        weeks.flatten().associateWith { day -> chipsOf(store.note(day), active.filter { it.occurs(day) }) }
-    }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val columns = weeks.first().size
-        val width = (maxWidth - style.gap * (columns - 1)) / columns
-        val height = (maxHeight - style.gap * (weeks.size - 1)) / weeks.size
-        Column(verticalArrangement = Arrangement.spacedBy(style.gap)) {
-            weeks.forEach { days ->
-                Row(horizontalArrangement = Arrangement.spacedBy(style.gap)) {
-                    days.forEach { day ->
-                        MonthDay(
-                            date = day,
-                            color = parseHex(store.note(day)?.color),
-                            chips = chips[day].orEmpty(),
-                            isToday = day == today,
-                            isEditing = day == editing,
-                            dimmed = YearMonth.from(day) != month,
-                            style = style,
-                            measurer = measurer,
-                            width = width,
-                            height = height,
-                            onAction = onAction
-                        )
-                    }
+    BoxWithConstraints(modifier.clipToBounds()) {
+        val rows = CalendarGrid.rowCount(scroll.anchor, look)
+        val pitch = (maxHeight + style.gap) / rows
+        val pitchPx = with(LocalDensity.current) { pitch.toPx() }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .draggable(
+                    state = rememberDraggableState { scroll.dragBy(it, pitchPx, look) },
+                    orientation = Orientation.Vertical,
+                    onDragStopped = { velocity -> scroll.settle(velocity, pitchPx, look) }
+                )
+        ) {
+            val first = CalendarGrid.firstWeek(scroll.anchor, look)
+            // One row above and one below, for while the finger is between two weeks.
+            for (index in -1..rows) {
+                val start = first.plusWeeks(index.toLong())
+                key(start) {
+                    MonthWeek(
+                        start, store, small, measurer, today, editing,
+                        width = this@BoxWithConstraints.maxWidth, height = pitch - style.gap, onAction,
+                        Modifier.graphicsLayer { translationY = index * pitchPx + scroll.offset }
+                    )
                 }
             }
         }
     }
 }
 
+@Composable
+private fun MonthWeek(
+    start: LocalDate,
+    store: CalendarStore,
+    style: CalendarStyle,
+    measurer: TextMeasurer,
+    today: LocalDate,
+    editing: LocalDate?,
+    width: Dp,
+    height: Dp,
+    onAction: (LocalDate, DayAction) -> Unit,
+    modifier: Modifier
+) {
+    val days = remember(start, style.look) { CalendarGrid.week(start, style.look).days }
+    val data = store.data
+    val chips = remember(data.days, data.tasks, days) {
+        val active = store.activeTasks
+        days.map { day -> chipsOf(store.note(day), active.filter { it.occurs(day) }) }
+    }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(style.gap)) {
+        days.forEachIndexed { index, day ->
+            MonthDay(
+                date = day,
+                color = parseHex(store.note(day)?.color),
+                chips = chips[index],
+                today = today,
+                isEditing = day == editing,
+                style = style,
+                measurer = measurer,
+                width = (width - style.gap * (days.size - 1)) / days.size,
+                height = height,
+                onAction = onAction
+            )
+        }
+    }
+}
+
 private val DayDescription = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
-private val NUMBER_TOP = 3.dp
+private val ShortMonth = DateTimeFormatter.ofPattern("MMM")
+private val NUMBER_TOP = 4.dp
+private val TODAY_BORDER = 2.dp
+
+/** Days gone by are faint, so the first bright one is today. */
+private const val PAST_ALPHA = 0.55f
 
 /** Where a day is lower than this, on a phone on its side, its number is beside the boxes. */
 private val LOW_DAY = 72.dp
@@ -330,9 +325,8 @@ private fun MonthDay(
     date: LocalDate,
     color: Color?,
     chips: List<Chip>,
-    isToday: Boolean,
+    today: LocalDate,
     isEditing: Boolean,
-    dimmed: Boolean,
     style: CalendarStyle,
     measurer: TextMeasurer,
     width: Dp,
@@ -340,17 +334,20 @@ private fun MonthDay(
     onAction: (LocalDate, DayAction) -> Unit
 ) {
     var menu by remember { mutableStateOf(false) }
+    val isToday = date == today
+    // Today's boxes stay clear of its outline.
+    val side = if (isToday) TODAY_BORDER + 1.dp else style.padding
     val number = style.header.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     val density = LocalDensity.current
     val beside = height < LOW_DAY && width > height
-    val fit = remember(chips, style, width, height, density) {
+    val fit = remember(chips, style, side, width, height, density) {
         with(density) {
             val line = style.body.lineHeight.toPx()
-            val text = (width - style.padding * 2 - CHIP_SIDE * 2 - if (beside) NUMBER_WIDTH else 0.dp).roundToPx().coerceAtLeast(1)
+            val text = (width - side * 2 - CHIP_SIDE * 2 - if (beside) NUMBER_WIDTH else 0.dp).roundToPx().coerceAtLeast(1)
             val wanted = chips.map {
                 measurer.measure(it.text, style.body, constraints = Constraints(maxWidth = text)).lineCount
             }
-            val room = height - NUMBER_TOP - style.padding -
+            val room = height - NUMBER_TOP - side -
                     if (beside) 0.dp else number.lineHeight.toDp() + CHIP_GAP
             fitChips(wanted, room.toPx(), line, (CHIP_TOP * 2).toPx(), CHIP_GAP.toPx(), elsewhere = beside)
         }
@@ -358,24 +355,31 @@ private fun MonthDay(
     Box(
         Modifier
             .size(width, height)
-            .alpha(if (dimmed) 0.38f else 1f)
-            .calendarTile(style, color, isEditing)
-            .then(if (isEditing) Modifier.border(1.5.dp, style.text.copy(alpha = 0.6f), style.shape) else Modifier)
+            .alpha(if (date < today) PAST_ALPHA else 1f)
+            // Every other month is a shade lighter, to tell where one ends.
+            .calendarTile(style, color, editing = isEditing || color == null && (isToday || date.monthValue % 2 == 1))
+            .then(
+                if (isToday) Modifier.border(TODAY_BORDER, style.text, style.shape)
+                else if (isEditing) Modifier.border(1.5.dp, style.text.copy(alpha = 0.6f), style.shape)
+                else Modifier
+            )
             .clip(style.shape)
             .combinedClickable(
                 onLongClick = { menu = true },
                 onClick = { onAction(date, DayAction.Edit) }
             )
             .semantics { contentDescription = date.format(DayDescription) }
-            .padding(start = style.padding, end = style.padding, top = NUMBER_TOP)
+            .padding(start = side, end = side, top = NUMBER_TOP)
     ) {
         val day = @Composable {
+            // The 1st names its month.
+            val name = if (date.dayOfMonth == 1) date.format(ShortMonth) + (if (beside) "\n" else " ") else ""
             Text(
-                date.dayOfMonth.toString(),
+                name + date.dayOfMonth,
                 if (isToday) Modifier.background(style.text, RoundedCornerShape(5.dp)).padding(horizontal = 4.dp)
                 else Modifier,
                 style = number, color = if (isToday) Color.Black else date.numberColor(),
-                maxLines = 1, softWrap = false
+                softWrap = false
             )
         }
         val fill = remember(color) { color?.let(::chipColor) ?: PlainChip }

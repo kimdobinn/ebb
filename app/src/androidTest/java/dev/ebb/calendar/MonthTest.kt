@@ -27,6 +27,17 @@ class MonthTest {
     }
 
     @Test
+    fun todayIsAlwaysInTheSecondOfFiveWeeks() {
+        val look = CalendarLook(rows = 3, pastWeeks = 0, displayMode = DisplayMode.FullMonth).month()
+        // A month of six weeks, one of four, and the last day of a year.
+        for (today in listOf(LocalDate.of(2027, 5, 31), LocalDate.of(2027, 2, 1), LocalDate.of(2026, 12, 31))) {
+            assertEquals(5, CalendarGrid.rowCount(today, look))
+            val second = CalendarGrid.week(CalendarGrid.firstWeek(today, look).plusWeeks(1), look)
+            assertTrue("$today", today in second.days)
+        }
+    }
+
+    @Test
     fun longBoxesAreCutBeforeAnyIsLeftOut() {
         fun fit(room: Float, vararg wanted: Int) = fitChips(wanted.toList(), room, 10f, 2f, 2f)
         assertEquals(ChipFit(2, 3), fit(100f, 3, 1))

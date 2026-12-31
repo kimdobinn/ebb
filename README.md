@@ -17,7 +17,7 @@ ebb is a fork of [Minimo](https://github.com/VaibhavLakhera/minimo-launcher) 1.3
 - Apps on Home open by pulling them to the right. A double tap anywhere on Home opens a small search in the middle, like Spotlight on a Mac.
 - Holding an app on Home starts editing: drag to change the order, and choose several to remove, hide or put in a folder.
 - Where Home's list scrolls, the app list opens with a second swipe up after its end, not with the swipe that reaches it.
-- A swipe to the left opens a full-screen calendar that works like Glance and syncs with it (**Sync with Glance**): a month laid out like Samsung's calendar with a box for each line, a week planner, a day list or Glance's own grid. Its code is in `dev.ebb.calendar`.
+- A swipe to the left opens a full-screen calendar that works like Glance and syncs with it (**Sync with Glance**): weeks laid out like Samsung's calendar with a box for each line, a week planner, a day list or Glance's own grid. Its code is in `dev.ebb.calendar`.
 - Another swipe to the left opens [StandBy](https://github.com/kimdobinn/standby): clocks, widgets and photos, in 40 themes. A double tap turns it between upright and landscape (it never follows how the phone is held), holding it opens its settings, and dragging up or down changes its brightness until you leave it. It is also a screen saver. Its code is in `dev.ebb.standby`.
 - A large clock and a stopwatch at the top of Home, and a margin around every screen. Three layouts (`HomeLayout`): the apps in the middle, at the bottom, or below the hour stacked over the minutes.
 - 19 themes with a picture behind them (`Backdrop`), 15 quiet pairs of a paper and an ink, and 35 fonts, seven of them Korean. Settings follow the theme, font and text size.

@@ -8,7 +8,7 @@ import androidx.core.content.edit
 
 /** How the calendar is laid out. On its side the phone shows [Month] or, for the rest, [Grid]. */
 enum class CalendarView(val label: String) {
-    /** A whole month like Samsung's calendar, with a box for each line of a day. */
+    /** Five weeks like Samsung's calendar, with a box for each line of a day. */
     Month("Month"),
 
     /** A week as two columns of large days, with the to-do list last. */

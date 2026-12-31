@@ -32,12 +32,12 @@ data class CalendarLook(
     val pastWeeks: Int = 0
 ) {
     /**
-     * For the month view, which has colours of its own: tiles nearly black, white text. Only the
-     * days it shows are chosen.
+     * For the month view, which has colours of its own: tiles nearly black, white text. Five
+     * weeks, with today's always the second. Only the days it shows are chosen.
      */
     fun month() = CalendarLook(
         tileColor = "#484848", tileOpacity = 0.28f, tileGap = 5f, tileCornerRadius = 7f, cellPadding = 2f,
-        textColor = "#FFFFFF", displayMode = DisplayMode.FullMonth, columns = columns,
+        textColor = "#FFFFFF", displayMode = DisplayMode.CrossMonth, rows = 5, pastWeeks = 1, columns = columns,
         firstWeekday = firstWeekday, weekNumbers = WeekNumberMode.Off
     )
 
