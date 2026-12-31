@@ -17,8 +17,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 enum class Page(val label: String, val about: String) {
     CLOCK("Clock", "Digital, split-flap or analog"),
@@ -45,9 +47,7 @@ data class StandBySettings(
     val showBattery: Boolean = false,
     /** Today in Glance under the upright clock. */
     val showToday: Boolean = true,
-    /** Beside Home. Turned only by hand, never by how the phone is held. */
-    val landscape: Boolean = false,
-    /** The same for the screen saver, which is used elsewhere: on a charger. */
+    /** The screen saver keeps the way it was turned, as it is used on a charger. */
     val dreamLandscape: Boolean = true,
     /** Landscape with the phone's other long edge up. */
     val flipped: Boolean = false,
@@ -87,6 +87,14 @@ class StandByStore @Inject constructor(@ApplicationContext context: Context) {
     // A change is saved even when the screen it was made on is left at once.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    /**
+     * Whether StandBy beside Home is on its side. Turned only by hand, never by how the phone is
+     * held, and not saved: it always opens upright.
+     */
+    val landscape = MutableStateFlow(false)
+
+    fun turn() = landscape.update { !it }
+
     val settings: Flow<StandBySettings> = store.data.map(::read).distinctUntilChanged()
 
     fun update(transform: (StandBySettings) -> StandBySettings) {
@@ -105,7 +113,6 @@ class StandByStore @Inject constructor(@ApplicationContext context: Context) {
             showDate = p[SHOW_DATE] ?: d.showDate,
             showBattery = p[SHOW_BATTERY] ?: d.showBattery,
             showToday = p[SHOW_TODAY] ?: d.showToday,
-            landscape = p[LANDSCAPE] ?: d.landscape,
             dreamLandscape = p[DREAM_LANDSCAPE] ?: d.dreamLandscape,
             flipped = p[FLIPPED] ?: d.flipped,
             widgetKind = enumOr(p[WIDGET_KIND], d.widgetKind),
@@ -129,7 +136,6 @@ class StandByStore @Inject constructor(@ApplicationContext context: Context) {
         p[SHOW_DATE] = s.showDate
         p[SHOW_BATTERY] = s.showBattery
         p[SHOW_TODAY] = s.showToday
-        p[LANDSCAPE] = s.landscape
         p[DREAM_LANDSCAPE] = s.dreamLandscape
         p[FLIPPED] = s.flipped
         p[WIDGET_KIND] = s.widgetKind.name
@@ -153,7 +159,6 @@ class StandByStore @Inject constructor(@ApplicationContext context: Context) {
         val SHOW_DATE = booleanPreferencesKey("show_date")
         val SHOW_BATTERY = booleanPreferencesKey("show_battery")
         val SHOW_TODAY = booleanPreferencesKey("show_today")
-        val LANDSCAPE = booleanPreferencesKey("landscape")
         val DREAM_LANDSCAPE = booleanPreferencesKey("dream_landscape")
         val FLIPPED = booleanPreferencesKey("flipped")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")

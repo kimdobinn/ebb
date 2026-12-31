@@ -73,9 +73,10 @@ import kotlin.math.roundToInt
 val WEEK_NUMBER_WIDTH = 16.dp
 private val NUMBER_SPACING = 2.dp
 
-/** What a day's menu offers, as a right-click does in Glance. */
+/** What can be done with a day. Holding it offers them all but [Tap], as a right-click does in Glance. */
 enum class DayAction(val label: String) {
-    Edit("Edit"), Color("Color…"), Repeating("Repeating Tasks…"), ColorDays("Color Days…"),
+    /** One tap shows the day larger, a second edits it. */
+    Tap("Show"), Edit("Edit"), Color("Color…"), Repeating("Repeating Tasks…"), ColorDays("Color Days…"),
     History("History…")
 }
 
@@ -439,7 +440,8 @@ private fun DayCell(
             .clip(style.shape)
             .combinedClickable(
                 onLongClick = { menu = true },
-                onClick = { onAction(date, DayAction.Edit) }
+                onClickLabel = DayAction.Tap.label,
+                onClick = { onAction(date, DayAction.Tap) }
             )
             .semantics { contentDescription = date.format(DayDescription) }
             .padding(style.padding)
@@ -493,7 +495,7 @@ private fun DayCell(
 @Composable
 internal fun DayMenu(open: Boolean, onDismiss: () -> Unit, onAction: (DayAction) -> Unit) {
     DropdownMenu(open, onDismiss) {
-        DayAction.entries.forEach { action ->
+        (DayAction.entries - DayAction.Tap).forEach { action ->
             DropdownMenuItem(
                 text = { Text(action.label) },
                 onClick = { onDismiss(); onAction(action) }

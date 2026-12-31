@@ -366,7 +366,8 @@ private fun MonthDay(
             .clip(style.shape)
             .combinedClickable(
                 onLongClick = { menu = true },
-                onClick = { onAction(date, DayAction.Edit) }
+                onClickLabel = DayAction.Tap.label,
+                onClick = { onAction(date, DayAction.Tap) }
             )
             .semantics { contentDescription = date.format(DayDescription) }
             .padding(start = side, end = side, top = NUMBER_TOP)

@@ -271,7 +271,7 @@ fun LauncherScreen(
             ) {
                 StandByRoot(
                     standbyViewModel.store, standbyViewModel.calendar, host, activity?.window, active = showsStandBy,
-                    onTurn = { standbyViewModel.store.update { it.copy(landscape = !it.landscape) } },
+                    onTurn = standbyViewModel.store::turn,
                     onSettings = onStandBySettingsClick
                 )
             }

@@ -1,5 +1,6 @@
 package dev.ebb.calendar.ui
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -25,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -33,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,17 +91,30 @@ fun CalendarPage(
     val style = rememberCalendarStyle(settings, look, LocalTextStyle.current.fontFamily)
     val today = rememberCurrentDateTime(enabled = true, updateEveryMinute = false).toLocalDate()
     val scroll = remember { WeekScroll(today) }
+    // The day shown larger at the bottom, and whether it is being edited there.
+    var open by remember { mutableStateOf<LocalDate?>(null) }
     var editing by remember { mutableStateOf<LocalDate?>(null) }
+    var lastTap by remember { mutableLongStateOf(0L) }
+    val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
     var sheet by remember { mutableStateOf<CalendarSheet?>(null) }
     var picking by remember { mutableStateOf(false) }
     var todoOpen by remember { mutableStateOf(false) }
 
     fun edit(date: LocalDate?) {
+        open = date
         val previous = editing
         if (previous == date) return
         editing = date
         store.editingDate = date
         previous?.let(store::commitEdits)
+    }
+
+    // Shown on the first tap, without waiting for a second. That may land on the day's own box, where
+    // it has come up over the day.
+    fun tap(date: LocalDate) {
+        val now = SystemClock.uptimeMillis()
+        if (date == open && now - lastTap < doubleTap) edit(date) else open = date
+        lastTap = now
     }
 
     BackHandler(enabled = active) { if (todoOpen) todoOpen = false else onClose() }
@@ -116,6 +132,7 @@ fun CalendarPage(
 
     fun onAction(date: LocalDate, action: DayAction) {
         when (action) {
+            DayAction.Tap -> tap(date)
             DayAction.Edit -> edit(date)
             DayAction.Color -> sheet = CalendarSheet.DayColor(date)
             DayAction.ColorDays -> sheet = CalendarSheet.ColorDays(date)
@@ -138,6 +155,7 @@ fun CalendarPage(
         ) {
             fun changeView(view: CalendarView) {
                 todoOpen = false
+                edit(null)
                 // From the top of the same week.
                 scroll.show(scroll.anchor)
                 settings.changeView(view)
@@ -180,26 +198,31 @@ fun CalendarPage(
                     .fillMaxWidth()
                 if (month) {
                     MonthHeader(style, today)
-                    MonthGrid(scroll, store, style, today, editing, ::onAction, place)
+                    MonthGrid(scroll, store, style, today, open, ::onAction, place)
                 } else if (view == CalendarView.Grid) {
                     WeekdayHeader(style, today)
-                    WeekGrid(scroll, store, style, today, editing, ::onAction, place)
+                    WeekGrid(scroll, store, style, today, open, ::onAction, place)
                 } else {
                     LargeDays(
-                        view, scroll, store, style, today, editing, ::onAction,
+                        view, scroll, store, style, today, open, ::onAction,
                         onTodoClick = { edit(null); todoOpen = true }, place
                     )
                 }
             }
         }
 
-        editing?.let { date ->
-            DayEditor(
+        open?.let { date ->
+            DayPanel(
                 date = date,
+                editing = date == editing,
                 store = store,
                 style = style,
-                onAction = { onAction(date, it) },
-                onDone = { edit(null) }
+                onAction = { action ->
+                    // A second tap that hits a button here was meant for the day.
+                    val second = editing == null && SystemClock.uptimeMillis() - lastTap < doubleTap
+                    onAction(date, if (second) DayAction.Tap else action)
+                },
+                onClose = { edit(null) }
             )
         }
     }

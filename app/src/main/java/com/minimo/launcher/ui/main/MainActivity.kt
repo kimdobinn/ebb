@@ -49,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import javax.inject.Inject
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -240,9 +241,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private enum class Page { Home, Calendar, StandBy }
+
 /**
  * The calendar and StandBy also have a layout for the phone on its side; the rest keep [usual].
- * StandBy is turned only by its double tap, never by how the phone is held.
+ * StandBy opens upright and is turned only by its double tap, never by how the phone is held.
  */
 @Composable
 private fun ComponentActivity.TurnWithPhone(
@@ -252,29 +255,47 @@ private fun ComponentActivity.TurnWithPhone(
     standby: StandByStore
 ) {
     val standbyWay by remember(standby) {
-        standby.settings.map {
+        combine(standby.landscape, standby.settings) { landscape, settings ->
             when {
-                !it.landscape -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                it.flipped -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+                !landscape -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                settings.flipped -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
                 else -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             }
         }
     }.collectAsState(initial = null)
-    // Changes only once a page has come to rest: turning under the finger would end the swipe.
     var turning by rememberSaveable { mutableStateOf<Int?>(null) }
+    // After StandBy on its side the calendar is upright until Home was next shown: a phone that
+    // lies flat or still stands on its side would otherwise keep it on its side.
+    var stayUpright by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(calendarState, standbyState) {
         snapshotFlow {
-            when {
-                standbyState.progress >= 1f && standbyState.isOpen ->
-                    standbyWay ?: turning
-                // Follows the phone's own auto-rotate switch.
-                calendarState.progress >= 1f && calendarState.isOpen && standbyState.progress <= 0f ->
-                    ActivityInfo.SCREEN_ORIENTATION_USER
-
-                standbyState.progress <= 0f && calendarState.progress <= 0f -> null
-                else -> turning
+            // Changes only once a page has come to rest: turning under the finger would end the swipe.
+            val page = when {
+                standbyState.progress >= 1f && standbyState.isOpen -> Page.StandBy
+                standbyState.progress > 0f -> null
+                calendarState.progress >= 1f && calendarState.isOpen -> Page.Calendar
+                calendarState.progress <= 0f -> Page.Home
+                else -> null
             }
-        }.collect { turning = it }
+            page to standbyWay
+        }.collect { (page, way) ->
+            if (page == null) return@collect
+            if (page == Page.StandBy) {
+                if (way == null) return@collect
+                turning = way
+                stayUpright = way != ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                return@collect
+            }
+            standby.landscape.value = false
+            if (page == Page.Calendar) {
+                // Follows the phone's own auto-rotate switch.
+                turning = if (stayUpright) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                else ActivityInfo.SCREEN_ORIENTATION_USER
+            } else {
+                turning = null
+                stayUpright = false
+            }
+        }
     }
     LaunchedEffect(usual, turning) { requestedOrientation = turning ?: usual }
 }

@@ -84,12 +84,13 @@ fun StandBySettingsScreen(
     inApp: Boolean = true
 ) {
     val saved by store.settings.collectAsStateWithLifecycle(initialValue = null)
+    val turned by store.landscape.collectAsStateWithLifecycle()
     SettingsFrame("StandBy", onBackClick) {
         val settings = saved ?: return@SettingsFrame
         BoxWithConstraints(Modifier.weight(1f)) {
             val wide = maxWidth > maxHeight
             // Over StandBy itself, the way it is turned right now.
-            val landscape = if (inApp) settings.landscape else wide
+            val landscape = if (inApp) turned else wide
             val now by rememberNow(everySecond = false)
             val battery by rememberBattery()
 
@@ -296,8 +297,8 @@ private fun Rows(
         if (inApp && Page.PHOTOS in settings.pages) PhotoFolder(settings, store)
 
         SettingsSection("Position")
-        if (inApp) SettingsToggle("Landscape", settings.landscape, subtitle = "The same as a double tap") {
-            store.update { it.copy(landscape = !it.landscape) }
+        if (inApp) SettingsToggle("Landscape", landscape, subtitle = "Until you leave StandBy; the same as a double tap") {
+            store.turn()
         }
         SettingsToggle(
             "Landscape the Other Way", settings.flipped, subtitle = "If it is upside down on your stand"

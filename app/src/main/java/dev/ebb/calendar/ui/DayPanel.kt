@@ -4,6 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,6 +40,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
@@ -53,25 +58,34 @@ import java.time.format.DateTimeFormatter
 private val DateFormat = DateTimeFormatter.ofPattern("EEE, MMM d")
 
 /**
- * A day being edited. Glance edits inside the tile; a tile here is a finger wide, so the same tile
- * opens larger above the keyboard. Every keystroke is saved, and shows in the calendar behind it.
+ * A day larger, at the bottom: a tile in the calendar is a finger wide. While it is only shown the
+ * calendar behind it can still be used. When [editing] it is above the keyboard, and every keystroke
+ * is saved and shows in the calendar.
  */
 @Composable
-fun DayEditor(
+fun DayPanel(
     date: LocalDate,
+    editing: Boolean,
     store: CalendarStore,
     style: CalendarStyle,
     onAction: (DayAction) -> Unit,
-    onDone: () -> Unit
+    onClose: () -> Unit
 ) {
-    BackHandler(onBack = onDone)
+    BackHandler(onBack = onClose)
     val note = store.note(date)
     val dark = Color(0xFF16171A)
     val shape = RoundedCornerShape(16.dp)
+    // Pulled down, it closes.
+    var pulled by remember { mutableFloatStateOf(0f) }
+    val closeAt = with(LocalDensity.current) { 48.dp.toPx() }
     Box(
         Modifier
             .fillMaxSize()
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDone)
+            .then(
+                if (editing) Modifier.clickable(
+                    remember { MutableInteractionSource() }, indication = null, onClick = onClose
+                ) else Modifier
+            )
             .windowInsetsPadding(rememberDrawerImeInsets().union(WindowInsets.navigationBars)),
         contentAlignment = Alignment.BottomCenter
     ) {
@@ -83,8 +97,16 @@ fun DayEditor(
                     style.fill(parseHex(note?.color), editing = true).compositeOver(dark), shape
                 )
                 .border(2.dp, style.text, shape)
-                // Taps on the tile itself do not close it.
-                .clickable(remember { MutableInteractionSource() }, indication = null) {}
+                .draggable(
+                    rememberDraggableState { pulled += it }, Orientation.Vertical, enabled = !editing,
+                    onDragStarted = { pulled = 0f },
+                    onDragStopped = { velocity -> if (pulled + velocity * 0.1f > closeAt) onClose() }
+                )
+                // While editing, taps on the tile itself do nothing, not even close it.
+                .clickable(
+                    remember { MutableInteractionSource() }, indication = null,
+                    onClickLabel = DayAction.Edit.label
+                ) { if (!editing) onAction(DayAction.Tap) }
                 .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 14.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -104,15 +126,28 @@ fun DayEditor(
                 }
                 CalendarIcon(R.drawable.ic_history, "History", style) { onAction(DayAction.History) }
                 CalendarIcon(
-                    R.drawable.ic_check, "Done", style, size = 40.dp, highlighted = true,
-                    onClick = onDone
+                    if (editing) R.drawable.ic_check else R.drawable.ic_close,
+                    if (editing) "Done" else "Close", style, size = 40.dp, highlighted = true,
+                    onClick = onClose
                 )
             }
             val textStyle = style.body.copy(fontSize = 17.sp, lineHeight = 24.sp, color = style.text)
-            store.activeTasks.filter { it.occurs(date) }.forEach {
-                Text(it.text, style = textStyle, color = style.muted)
-            }
-            key(date) {
+            val tasks = store.activeTasks.filter { it.occurs(date) }
+            tasks.forEach { Text(it.text, style = textStyle, color = style.muted) }
+            if (!editing) key(date) {
+                val scroll = rememberScrollState()
+                val text = note?.text.orEmpty().trimEnd()
+                if (text.isNotEmpty() || tasks.isEmpty()) Text(
+                    text.ifEmpty { "Double tap to write" },
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 240.dp)
+                        // Only a long day scrolls; elsewhere a pull down closes the box.
+                        .verticalScroll(scroll, enabled = scroll.maxValue > 0)
+                        .padding(end = 8.dp),
+                    style = textStyle, color = if (text.isEmpty()) style.muted else style.text
+                )
+            } else key(date) {
                 val focus = remember { FocusRequester() }
                 val saved = note?.text.orEmpty()
                 var field by remember {

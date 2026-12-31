@@ -64,11 +64,11 @@ class StandByThemesTest {
 
     @Test
     fun choosingAThemeDropsChangesToTheLastButKeepsTheRest() {
-        val before = StandBySettings(accent = 1, font = "Doto", clockSize = 70, showBattery = true, landscape = true)
+        val before = StandBySettings(accent = 1, font = "Doto", clockSize = 70, showBattery = true, flipped = true)
         val after = before.with(StandByTheme.GOLD)
         assertNull(after.accent)
         assertEquals("Playfair Display", after.font)
         assertEquals(ClockStyle.ANALOG, after.clockStyle)
-        assertEquals(listOf(70, true, true), listOf(after.clockSize, after.showBattery, after.landscape))
+        assertEquals(listOf(70, true, true), listOf(after.clockSize, after.showBattery, after.flipped))
     }
 }
